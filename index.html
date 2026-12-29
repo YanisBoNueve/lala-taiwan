@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Lala 2" />
+  <meta name="format-detection" content="telephone=no, date=no, address=no" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#140f2e" />
+  <meta property="og:title" content="Lala à Taïwan" />
+  <meta property="og:description" content="Épisode 2. Mets le son." />
+  <title>Lala à Taïwan</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-180.png" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Poiret+One&family=Josefin+Sans:wght@400;600&family=Caveat:wght@500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="stage" data-scene="chargement">
+
+  <canvas id="jeu" aria-hidden="true"></canvas>
+
+  <!-- INSTALLATION -->
+  <section id="install" class="ecran">
+    <div class="install-in">
+      <h1>LALA À<br>TAÏWAN</h1>
+      <p class="note">Ouvre bien ce lien dans <b>Safari</b>, pas dans Instagram ni dans Chrome.</p>
+      <p>Avant de commencer, installe le jeu sur ton écran d'accueil :</p>
+      <ol>
+        <li>Touche les <b>trois petits points</b> en bas à droite, puis <b>Partager</b></li>
+        <li>Touche <b>En voir plus</b></li>
+        <li>Descends un peu, puis <b>Sur l'écran d'accueil</b></li>
+        <li>Confirme avec <b>Ajouter</b></li>
+      </ol>
+      <p class="petit">Ensuite, lance-le depuis la nouvelle icône.</p>
+      <button class="btn-px discret" id="b-sans">Continuer sans installer</button>
+    </div>
+  </section>
+
+  <!-- TITRE -->
+  <section id="titre" class="ecran">
+    <div class="titre-haut">
+      <p class="episode">Épisode 2</p>
+      <h1>LALA À<br>TAÏWAN</h1>
+    </div>
+    <div class="titre-bas">
+      <button class="btn-px" id="b-start">Commencer</button>
+      <button class="lien-px" id="b-direct" hidden>Aller droit aux cadeaux</button>
+      <p>Mets le son, c'est mieux</p>
+    </div>
+  </section>
+
+  <!-- RUE -->
+  <p id="indic" class="hud">Maintiens l'écran pour marcher</p>
+  <p id="pensee" class="pensee"></p>
+  <div id="dialogue" role="dialog" aria-live="polite">
+    <p class="qui"></p><p class="txt"></p><div class="choix"></div><span class="fleche">▼</span>
+  </div>
+
+  <!-- CHAMBRE -->
+  <p id="lieu" class="hud"></p>
+
+  <!-- TÉLÉPHONE -->
+  <section id="tel" aria-hidden="true">
+    <div class="tel-corps">
+      <div class="tel-ecran">
+        <canvas id="fond-tel" aria-hidden="true"></canvas>
+        <div class="ilot"></div>
+        <div class="tel-date"></div>
+        <div class="tel-heure"></div>
+        <div class="notifs">
+          <button id="notif">
+            <canvas class="avatar" width="16" height="16"></canvas>
+            <span class="n-in"><span class="n-tete"><b></b><time>maintenant</time></span><span class="n-txt"></span></span>
+          </button>
+          <div class="notif-b">
+            <span class="ic-meteo"></span>
+            <span class="n-in"><span class="n-tete"><b>Météo</b><time>il y a 12 min</time></span><span class="n-txt">Taipei : 100 % de chances de bubble tea.</span></span>
+          </div>
+        </div>
+        <p class="tel-aide">Touche la notification</p>
+        <div class="tel-barre"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- L'APPLI -->
+  <main id="appli" data-onglet="1" inert>
+    <section class="page" id="p1">
+      <header><h2>Casier 09</h2><p id="c-sous"></p></header>
+      <button id="casier" aria-label="Frapper au casier"><canvas></canvas></button>
+      <p id="c-aide">Frappe trois fois</p>
+      <div id="indices"></div>
+      <article id="bon">
+        <div class="bon-tete"><span>BON DE RETRAIT</span><span>N° 0109</span></div>
+        <p class="bon-date" id="bon-date"></p>
+        <p class="bon-j" id="bon-j"></p>
+        <dl>
+          <dt>Bénéficiaire</dt><dd>Lala, en personne</dd>
+          <dt>Contenu</dt><dd>2 pièces, confidentiel</dd>
+          <dt>Où et quand</dt><dd>Ex te le dira en temps voulu</dd>
+          <dt>Pièce d'identité</dt><dd>Inutile, je devrais te reconnaître</dd>
+        </dl>
+        <div class="tampon">À RETIRER<br>EN MAIN PROPRE</div>
+        <div class="barres" aria-hidden="true"></div>
+      </article>
+    </section>
+
+    <section class="page" id="p2">
+      <div id="env-zone">
+        <button id="env" aria-label="Ouvrir l'enveloppe">
+          <span class="e-dos"></span>
+          <span class="e-lettre"></span>
+          <svg class="e-face" viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 0 L150 112 L300 0 V200 H0Z" fill="#efe0c2"/>
+            <path d="M0 200 L138 96 Q150 88 162 96 L300 200Z" fill="#f8eed8"/>
+            <path d="M0 200 L138 96 Q150 88 162 96 L300 200" fill="none" stroke="#d3bd93" stroke-width="1.2"/>
+          </svg>
+          <span class="e-rabat"><svg viewBox="0 0 300 124" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0 H300 L164 116 Q150 128 136 116Z" fill="#f3e6cb" stroke="#d3bd93" stroke-width="1.2"/></svg></span>
+          <span class="e-cachet"><i></i><i></i></span>
+          <span class="e-nom">Pour Lala</span>
+        </button>
+        <p class="aide-env">Touche pour ouvrir</p>
+      </div>
+      <article id="lettre">
+        <div class="pli pli-1">
+          <button id="affiche" aria-label="Retourner l'affiche">
+            <img src="img/affiche.jpg" alt="Affiche de La La Land en ciné-concert, Le Grand Rex, Paris" />
+            <canvas></canvas>
+          </button>
+          <p class="aide-aff">Touche l'affiche</p>
+        </div>
+        <div class="pli pli-2">
+          <p class="i-lala">Lala,</p>
+          <p class="i-gros">tu es invitée</p>
+          <div class="filet"></div>
+          <p class="i-quoi">La La Land en ciné-concert</p>
+          <p class="i-qui">Orchestre dirigé par Justin Hurwitz</p>
+          <p class="i-date">Vendredi 29 octobre 2027</p>
+          <p class="i-ou">20h30, Le Grand Rex, Paris</p>
+        </div>
+        <div class="pli pli-3">
+          <p class="i-j"><b id="i-jours"></b><span id="i-jtxt"></span></p>
+          <p class="i-blague"></p>
+          <div class="rsvp"><button id="oui">Je viens</button><button id="non"></button></div>
+          <div class="accepte">INVITATION<br>ACCEPTÉE</div>
+        </div>
+      </article>
+    </section>
+
+    <section class="page" id="p3">
+      <article id="papier">
+        <div id="poeme"></div>
+        <svg id="plume" viewBox="0 0 60 60" aria-hidden="true"><path d="M2 58 L10 38 L20 48Z" fill="#c99a3a"/><path d="M2 58 L13 45" stroke="#4a3510" stroke-width="1.4"/><path d="M10 38 L42 6 Q50 0 56 4 Q60 10 53 17 L20 48Z" fill="#2a1f52"/><path d="M14 38 L45 8" stroke="#6b5aa8" stroke-width="2" stroke-linecap="round"/></svg>
+      </article>
+      <button id="reecrire" class="lien">Réécrire la page</button>
+      <section id="voeu">
+        <h3>Et pour les bougies ?</h3>
+        <p>À Pingxi, près de Taipei, on écrit un vœu sur une lanterne et on la laisse partir. Le tien reste entre elle et toi.</p>
+        <div class="lanterne"><textarea id="v-txt" maxlength="70" rows="3" placeholder="Ton vœu" aria-label="Ton vœu"></textarea></div>
+        <button id="b-lacher">Lâcher la lanterne</button>
+      </section>
+    </section>
+
+    <nav id="onglets" aria-label="Cadeaux">
+      <button data-o="1"><canvas width="16" height="16"></canvas><span>9 janvier</span></button>
+      <button data-o="2"><canvas width="16" height="16"></canvas><span>Enveloppe</span></button>
+      <button data-o="3"><canvas width="16" height="16"></canvas><span>Page blanche</span></button>
+    </nav>
+  </main>
+
+  <!-- FINAL LANTERNE -->
+  <section id="final" class="ecran">
+    <div class="lanterne vole"><span></span></div>
+    <p class="final-txt">Bon anniversaire,<br>Lala</p>
+    <button class="lien-px" id="b-retour">Revenir aux cadeaux</button>
+  </section>
+
+  <button id="son" aria-label="Couper le son"><canvas width="12" height="12"></canvas></button>
+  <div id="noir"></div>
+</div>
+<script src="contenu.js"></script>
+<script src="son.js"></script>
+<script src="pixels.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
