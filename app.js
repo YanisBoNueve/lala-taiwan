@@ -44,7 +44,11 @@
   const R = P.RUE; let doigt = false, relache = 0;
   const presse = (e) => { if (nom !== 'chat') doigt = true; if (nom !== 'rue') return; if (e.cancelable) e.preventDefault(); S.debloquer(); doigt = true; relache = performance.now() + 380; if (!R.bloque) $('#indic').classList.remove('vu'); };
   jeu.addEventListener('pointerdown', presse);
-  for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListener(ev, () => { doigt = false; });
+  // iPhone : un appui long juste après un appui bref est pris pour un geste système (loupe) et annulé. On bloque ce geste et on suit le doigt lui-même.
+  let touche = false; jeu.addEventListener('touchstart', (e) => { touche = true; if (e.cancelable) e.preventDefault(); if (!doigt && nom !== 'chat') presse(e); }, { passive: false });
+  for (const ev of ['touchend', 'touchcancel']) addEventListener(ev, (e) => { if (!e.touches.length) { touche = false; doigt = false; } });
+  for (const ev of ['pointerup', 'blur']) addEventListener(ev, () => { doigt = false; });
+  addEventListener('pointercancel', () => { if (!touche) doigt = false; });
   addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' && nom === 'rue') { doigt = true; $('#indic').classList.remove('vu'); } });
   addEventListener('keyup', (e) => { if (e.key === 'ArrowRight') doigt = false; });
   // Vraie température à Taïwan ; si elle est introuvable, on n'affiche rien plutôt qu'un chiffre inventé.
@@ -52,7 +56,7 @@
   fetch('https://api.open-meteo.com/v1/forecast?latitude=25.03&longitude=121.56&current=temperature_2m').then((r) => r.json()).then((j) => { if (Number.isFinite(j.current.temperature_2m)) temp = Math.round(j.current.temperature_2m); }).catch(() => {});
   const PENSEES = [[286, () => T.pensees.anniversaire]];
   let pens = -1, pensFin = 0, parle = false, vuChat = false, finRue = false, immobile = 0;
-  function debutRue() { Object.assign(R, { x: 24, cam: 0, the: false, bloque: false, marche: false, auto: false, dist: 0 }); pens = -1; pensFin = 0; parle = vuChat = finRue = false; immobile = 0; doigt = false; relache = 0; jeu.style.transition = ''; $('#notif').classList.remove('la', 'appel'); $('.tel-aide').classList.remove('vu'); $('#tel').classList.remove('vibre'); }
+  function debutRue() { Object.assign(R, { x: 24, cam: 0, the: false, bloque: false, marche: false, auto: false, dist: 0 }); pens = -1; pensFin = 0; parle = vuChat = finRue = false; immobile = 0; doigt = touche; relache = 0; jeu.style.transition = ''; $('#notif').classList.remove('la', 'appel'); $('.tel-aide').classList.remove('vu'); $('#tel').classList.remove('vibre'); }
   function suitRue() {
     const now = performance.now(); R.marche = (doigt || now < relache || R.auto) && !R.bloque;
     if (R.marche) immobile = now; else if (!R.bloque && now - immobile > 2500 && immobile) { $('#indic').classList.add('vu'); }
