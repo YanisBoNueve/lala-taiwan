@@ -42,7 +42,7 @@
 
   // ---------- Rue ----------
   const R = P.RUE; let doigt = false, relache = 0;
-  const presse = (e) => { if (nom !== 'rue') return; if (e.cancelable) e.preventDefault(); S.debloquer(); doigt = true; relache = performance.now() + 380; if (!R.bloque) $('#indic').classList.remove('vu'); };
+  const presse = (e) => { if (nom !== 'chat') doigt = true; if (nom !== 'rue') return; if (e.cancelable) e.preventDefault(); S.debloquer(); doigt = true; relache = performance.now() + 380; if (!R.bloque) $('#indic').classList.remove('vu'); };
   jeu.addEventListener('pointerdown', presse);
   for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListener(ev, () => { doigt = false; });
   addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' && nom === 'rue') { doigt = true; $('#indic').classList.remove('vu'); } });
@@ -67,7 +67,9 @@
   }
   const dia = $('#dialogue'), dt = dia.querySelector('.txt'), dc = dia.querySelector('.choix');
   let suite = null, frappe = 0;
-  dia.addEventListener('click', (e) => { if (!e.target.closest('.choix') && suite) suite(); });
+  // Sur iPhone, un « click » bref se perd parfois hors d'un vrai bouton : on écoute le doigt qui se lève, le click ne sert que de secours.
+  let leve = -1e4, choixDes = 0; const avance = (e) => { if (e.target.closest('.choix') || !suite) return; if (e.type === 'click' && performance.now() - leve < 600) return; leve = performance.now(); suite(); };
+  dia.addEventListener('pointerup', avance); dia.addEventListener('click', avance);
   function dit(qui, txt) { const L = Array.from(fr(txt)); txt = L.join('');
     dia.querySelector('.qui').textContent = qui; dc.innerHTML = ''; dt.textContent = ''; dia.classList.remove('fini'); dia.classList.add('vu');
     return new Promise((ok) => {
@@ -76,17 +78,17 @@
       suite = fini;
     });
   }
-  const choisit = (opts) => new Promise((ok) => { dt.textContent = ''; dia.classList.remove('fini'); suite = null; opts.forEach((o) => { const b = document.createElement('button'); b.textContent = fr(o.label); b.onclick = () => { S.clic(); ok(o); }; dc.append(b); }); });
+  const choisit = (opts) => new Promise((ok) => { dt.textContent = ''; dia.classList.remove('fini'); suite = null; choixDes = performance.now() + 350; opts.forEach((o) => { const b = document.createElement('button'); b.textContent = fr(o.label); b.onclick = () => { if (performance.now() < choixDes) return; S.clic(); ok(o); }; dc.append(b); }); });
   async function vendeuse() {
     const v = T.vendeuse, q = 'Vendeuse'; await dit(q, v.accueil); const c = await choisit(v.choix); R.the = true; S.notif(); await dit(q, c.reponse); await dit(q, v.fin);
-    dia.classList.remove('vu'); R.bloque = false; doigt = false; relache = 0; $('#indic').classList.add('vu'); immobile = 0;
+    dia.classList.remove('vu'); R.bloque = false; $('#indic').classList.add('vu'); immobile = 0;
   }
 
   // ---------- Le chat, en gros plan ----------
   const K = P.CHAT, chatDit = $('#chat-dit'); let envies = [], frotte = 0, joie = 0, dernierPt = null, sonR = 0, ditFin = 0;
   async function rencontre() {
     S.miaou(); dia.querySelector('.qui').textContent = 'Le chat'; dia.classList.add('vu');
-    const c = await choisit([{ label: T.chat.caresser, k: 1 }, { label: T.chat.continuer, k: 0 }]); dia.classList.remove('vu'); doigt = false; relache = 0;
+    const c = await choisit([{ label: T.chat.caresser, k: 1 }, { label: T.chat.continuer, k: 0 }]); dia.classList.remove('vu');
     if (!c.k) { R.bloque = false; immobile = 0; return; }
     envies = ['front', 'oreilleG', 'oreilleD', 'joueG', 'joueD', 'menton'].sort(() => Math.random() - 0.5).slice(0, 3); joie = frotte = 0; K.comble = false; K.main = null; K.coeurs = []; K.cible = envies[0]; $('#b-chat').textContent = T.chat.quitter; jauge(); envie();
     await vers('chat', K);
@@ -297,7 +299,7 @@
     if (quitte) return; quitte = true; S.clic(); session++; S.stopPiste('poeme', 1); plume.style.opacity = 0; noir.classList.remove('off'); await attend(480);
     finPlein(); scene = null; nom = 'appli'; stage.dataset.scene = 'appli'; onglet(3); await attend(60); noir.classList.add('off'); quitte = false;
   };
-  $('#papier').addEventListener('click', () => { vite = true; });
+  for (const ev of ['pointerup', 'click']) $('#papier').addEventListener(ev, () => { vite = true; });
   $('#reecrire').onclick = (e) => { e.stopPropagation(); S.papier(); ecrire(); };
 
   // ---------- Lanterne ----------
