@@ -1,4 +1,4 @@
-# Lala à Taïwan
+# Les cadeaux de Lala
 
 Petit jeu pixel art à installer sur l'écran d'accueil (PWA). HTML, CSS et JavaScript, sans build.
 

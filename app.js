@@ -1,11 +1,11 @@
-// Enchaînement : INSTALL → TITRE → RUE → CHAMBRE → TÉLÉPHONE → APPLI (3 onglets) → LANTERNE
+// Enchaînement : INSTALL → TITRE → RUE (+ CHAT) → CHAMBRE → TÉLÉPHONE → APPLI (3 onglets) → POÈME → LANTERNE
 (() => {
   const T = window.CONTENU, P = window.PIX, S = window.SON;
   const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)];
   const stage = $('#stage'), jeu = $('#jeu'), ctx = jeu.getContext('2d');
   const attend = (ms) => new Promise((r) => setTimeout(r, ms));
   const doux = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const memo = { lit(k) { try { return localStorage.getItem('lala2-' + k); } catch (_) { return null; } }, ecrit(k, v) { try { localStorage.setItem('lala2-' + k, v); } catch (_) {} } };
+  const memo = { lit(k) { try { return localStorage.getItem('lala3-' + k); } catch (_) { return null; } }, ecrit(k, v) { try { localStorage.setItem('lala3-' + k, v); } catch (_) {} } };
   const PX = 3, fr = (t) => t.replace(/ ([?!:%»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
   let scene = null, nom = '', temps = 0, dernier = 0, W = 130, H = 280;
 
@@ -32,7 +32,7 @@
   const joursAvant = ([a, m, j]) => { const [y, mo, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).split('-').map(Number); return Math.round((Date.UTC(a, m - 1, j) - Date.UTC(y, mo - 1, d)) / 864e5); };
 
   // ---------- Titre ----------
-  $('#b-start').onclick = async () => { S.debloquer(); S.clic(); S.jouer(0.5); await vers('rue', P.RUE); $('#indic').classList.add('vu'); };
+  $('#b-start').onclick = async () => { S.debloquer(); S.clic(); S.jouer(0.5); debutRue(); await vers('rue', P.RUE); $('#indic').classList.add('vu'); };
   $('#b-direct').onclick = async () => { S.debloquer(); S.clic(); S.jouer(0.32); await vers('titre', null); entreAppli(); };
   $('#b-sans').onclick = () => { S.debloquer(); vers('titre', P.TITRE); };
 
@@ -43,26 +43,31 @@
   for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListener(ev, () => { doigt = false; });
   addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' && nom === 'rue') { doigt = true; $('#indic').classList.remove('vu'); } });
   addEventListener('keyup', (e) => { if (e.key === 'ArrowRight') doigt = false; });
-  const PENSEES = [[70, 'Il fait encore 24 degrés, à minuit.'], [345, "C'est quoi cette odeur ?"], [402, 'Non. Pas de peluche ce soir.'], [500, "Un petit vœu, c'est gratuit."], [604, 'Salut, le chat.'], [668, 'Enfin chez moi.']];
-  let pens = -1, pensFin = 0, parle = false, finRue = false, immobile = 0;
+  // Vraie température à Taïwan ; si elle est introuvable, on n'affiche rien plutôt qu'un chiffre inventé.
+  let temp = null;
+  fetch('https://api.open-meteo.com/v1/forecast?latitude=25.03&longitude=121.56&current=temperature_2m').then((r) => r.json()).then((j) => { if (Number.isFinite(j.current.temperature_2m)) temp = Math.round(j.current.temperature_2m); }).catch(() => {});
+  const PENSEES = [[70, () => temp === null ? '' : T.pensees.temperature.replace('{temp}', temp)], [286, () => T.pensees.anniversaire]];
+  let pens = -1, pensFin = 0, parle = false, vuChat = false, finRue = false, immobile = 0;
+  function debutRue() { Object.assign(R, { x: 24, cam: 0, the: false, bloque: false, marche: false, auto: false, dist: 0 }); pens = -1; pensFin = 0; parle = vuChat = finRue = false; immobile = 0; doigt = false; relache = 0; jeu.style.transition = ''; $('#notif').classList.remove('la', 'appel'); $('.tel-aide').classList.remove('vu'); $('#tel').classList.remove('vibre'); }
   function suitRue() {
-    const now = performance.now(); R.marche = (doigt || now < relache) && !R.bloque;
+    const now = performance.now(); R.marche = (doigt || now < relache || R.auto) && !R.bloque;
     if (R.marche) immobile = now; else if (!R.bloque && now - immobile > 2500 && immobile) { $('#indic').classList.add('vu'); }
     const p = $('#pensee'), i = PENSEES.findIndex(([x], k) => k > pens && R.x >= x && R.x < x + 40);
-    if (i >= 0) { pens = i; p.textContent = fr(PENSEES[i][1]); p.classList.add('vu'); pensFin = now + 2600; }
+    if (i >= 0) { pens = i; const m = PENSEES[i][1](); if (m) { p.textContent = fr(m); p.classList.add('vu'); pensFin = now + 3000; } }
     if (now > pensFin) p.classList.remove('vu');
     const sol = P.solRue(), l = p.offsetWidth / 2 + 12, x = (R.x + 8 - R.cam) * PX;
     p.style.left = Math.max(l, Math.min(stage.clientWidth - l, x)) + 'px'; p.style.top = (sol - 28) * PX + 'px';
     if (!parle && R.x >= R.STOP) { parle = true; R.bloque = true; p.classList.remove('vu'); vendeuse(); }
+    if (!vuChat && R.x >= R.CHAT) { vuChat = true; R.bloque = true; p.classList.remove('vu'); rencontre(); }
     if (!finRue && R.x >= R.PORTE) { finRue = true; R.bloque = true; attend(700).then(chambre); }
   }
   const dia = $('#dialogue'), dt = dia.querySelector('.txt'), dc = dia.querySelector('.choix');
   let suite = null;
   dia.addEventListener('click', (e) => { if (!e.target.closest('.choix') && suite) suite(); });
-  function dit(qui, txt) { txt = fr(txt);
+  function dit(qui, txt) { const L = Array.from(fr(txt)); txt = L.join('');
     dia.querySelector('.qui').textContent = qui; dc.innerHTML = ''; dt.textContent = ''; dia.classList.remove('fini'); dia.classList.add('vu');
     return new Promise((ok) => {
-      let i = 0; const h = setInterval(() => { dt.textContent = txt.slice(0, ++i); if (i % 2 && /\S/.test(txt[i - 1] || '')) S.bip(); if (i >= txt.length) fini(); }, 34);
+      let i = 0; const h = setInterval(() => { dt.textContent = L.slice(0, ++i).join(''); if (i % 2 && /\S/.test(L[i - 1] || '')) S.bip(); if (i >= L.length) fini(); }, 34);
       const fini = () => { clearInterval(h); dt.textContent = txt; dia.classList.add('fini'); suite = () => { suite = null; ok(); }; };
       suite = fini;
     });
@@ -73,10 +78,35 @@
     dia.classList.remove('vu'); R.bloque = false; doigt = false; relache = 0; $('#indic').classList.add('vu'); immobile = 0;
   }
 
+  // ---------- Le chat, en gros plan ----------
+  const K = P.CHAT, chatDit = $('#chat-dit'); let envies = [], frotte = 0, joie = 0, dernierPt = null, sonR = 0, ditFin = 0;
+  async function rencontre() {
+    S.miaou(); dia.querySelector('.qui').textContent = 'Le chat'; dia.classList.add('vu');
+    const c = await choisit([{ label: T.chat.caresser, k: 1 }, { label: T.chat.continuer, k: 0 }]); dia.classList.remove('vu'); doigt = false; relache = 0;
+    if (!c.k) { R.bloque = false; immobile = 0; return; }
+    envies = ['front', 'oreilleG', 'oreilleD', 'joueG', 'joueD', 'menton'].sort(() => Math.random() - 0.5).slice(0, 3); joie = frotte = 0; K.comble = false; K.main = null; K.coeurs = []; K.cible = envies[0]; $('#b-chat').textContent = T.chat.quitter; jauge(); envie();
+    await vers('chat', K);
+  }
+  const jauge = () => { $('.ronron b').style.width = Math.round((joie + (K.comble ? 0 : frotte)) / 3 * 100) + '%'; };
+  const envie = () => { chatDit.textContent = fr(K.comble ? T.chat.fin : T.chat.envies[K.cible]); };
+  function proteste(m) { if (K.fache > 0) return; K.fache = 1.1; K.ronron = 0; S.feule(); chatDit.textContent = fr(m); ditFin = performance.now() + 1500; }
+  function caresse(e, appui) {
+    const b = jeu.getBoundingClientRect(), x = (e.clientX - b.left) / PX, y = (e.clientY - b.top) / PX, z = K.zone(x, y), d = dernierPt ? Math.hypot(x - dernierPt[0], y - dernierPt[1]) : 0; K.main = [x, y - 3]; dernierPt = [x, y];
+    if (T.chat[z]) { if (appui || d > 1) proteste(T.chat[z]); return; } if (!z || K.fache > 0 || !(appui || d > 0.4)) return;
+    const bon = K.comble || z === K.cible; K.ronron = bon ? 0.45 : 0.16; const n = performance.now(); if (n - sonR > 480) { S.ronron(); sonR = n; if (bon) K.coeur(); }
+    if (!K.comble && bon) { frotte += appui ? 0.1 : Math.min(8, d) / 110; if (frotte >= 1) { frotte = 0; joie++; S.notif(); K.coeur(); K.coeur(); K.coeur(); if (joie >= 3) { K.comble = true; K.cible = null; S.miaou(); } else K.cible = envies[joie]; ditFin = 0; envie(); } jauge(); }
+  }
+  const surChat = () => nom === 'chat';
+  jeu.addEventListener('pointerdown', (e) => { if (!surChat()) return; if (e.cancelable) e.preventDefault(); S.debloquer(); dernierPt = null; try { jeu.setPointerCapture(e.pointerId); } catch (_) {} caresse(e, true); });
+  jeu.addEventListener('pointermove', (e) => { if (surChat() && K.main) caresse(e, false); });
+  for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => { K.main = null; dernierPt = null; });
+  setInterval(() => { if (surChat() && ditFin && performance.now() > ditFin) { ditFin = 0; envie(); } }, 200);
+  $('#b-chat').onclick = async () => { if (!surChat()) return; S.clic(); nom = ''; R.bloque = false; R.auto = true; await vers('rue', R); };
+
   // ---------- Chambre → téléphone ----------
   const heure = () => new Intl.DateTimeFormat('fr-FR', { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit' }).format(new Date());
   async function chambre() {
-    P.CH.etat = 'calme'; await vers('chambre', P.CH); const l = $('#lieu'); l.textContent = 'Taipei, chez Lala'; l.classList.add('vu');
+    P.CH.etat = 'calme'; await vers('chambre', P.CH); const l = $('#lieu'); l.textContent = 'Taïwan, chez Lala'; l.classList.add('vu');
     await attend(2900); l.classList.remove('vu'); S.volume(0.16, 0.8);
     P.CH.etat = 'vibre'; S.vibre(); await attend(1000); S.vibre(); await attend(1100);
     P.CH.etat = 'lit'; S.clic(); await attend(1500);
@@ -85,6 +115,7 @@
   function fondTel() { const c = $('#fond-tel'), w = 118, h = Math.round(118 * (c.clientHeight / c.clientWidth || 2)); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(P.bakeTitre(w, h).cv, 0, 0); }
   async function telephone() {
     $('.tel-heure').textContent = heure(); $('.tel-date').textContent = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Asia/Taipei', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+    $('#meteo').textContent = fr(temp === null ? 'Taïwan : 100 % de chances de bubble tea.' : `Taïwan : ${temp} degrés, 100 % de chances de bubble tea.`);
     $('#notif b').textContent = T.expediteur; $('#notif .n-txt').textContent = fr(T.notification); P.avatar($('.avatar').getContext('2d')); fondTel();
     nom = 'tel'; stage.dataset.scene = 'tel'; $('#tel').setAttribute('aria-hidden', 'false'); await attend(1300);
     $('#notif').classList.add('la'); $('#tel').classList.add('vibre'); S.vibre(); S.notif(); await attend(1300); $('#notif').classList.add('appel'); $('.tel-aide').classList.add('vu');
@@ -94,37 +125,70 @@
   // ---------- Appli ----------
   const appli = $('#appli');
   async function entreAppli(r) {
+    S.prepare('enveloppe', T.musiques.enveloppe, $('#poste-enveloppe')); S.prepare('poeme', T.musiques.poeme, $('#poste-poeme'));
     const s = stage.getBoundingClientRect(); prepareAppli();
     appli.style.clipPath = r ? `inset(${r.top - s.top}px ${s.right - r.right}px ${s.bottom - r.bottom}px ${r.left - s.left}px round 24px)` : 'inset(50% 45% 50% 45% round 24px)';
     appli.style.visibility = 'visible'; appli.getBoundingClientRect(); nom = 'appli'; scene = null; appli.classList.add('ouverte'); appli.style.clipPath = ''; appli.inert = false;
     S.volume(0.32, 1.5); memo.ecrit('vu', '1'); onglet(1); noir.classList.add('off'); await attend(700);
     stage.dataset.scene = 'appli'; appli.style.visibility = ''; jeu.style.transition = 'none'; jeu.style.transform = '';
   }
-  let courant = 1;
-  function onglet(n) {
-    courant = n; appli.dataset.onglet = n; $$('#onglets button').forEach((b) => { const ici = +b.dataset.o === n; if (ici) { b.setAttribute('aria-current', 'page'); b.classList.remove('neuf'); memo.ecrit('o' + n, '1'); } else b.removeAttribute('aria-current'); P.icone(b.querySelector('canvas'), b.dataset.o, ici ? '#2a1405' : '#a79fce'); });
-    if (n === 3 && !ecrit) { ecrit = true; attend(650).then(ecrire); }
+  let courant = 1, visite = 0;
+  const NOMS = { 1: '9 janvier', 2: 'Enveloppe', 3: 'Page blanche' }, connu = (n) => n === 1 || !!memo.lit('rev' + n), bouton = (n) => $(`#onglets [data-o="${n}"]`);
+  function barre() {
+    $$('#onglets button').forEach((b) => { const n = +b.dataset.o, ici = n === courant, k = connu(n); if (ici) { b.setAttribute('aria-current', 'page'); memo.ecrit('o' + n, '1'); } else b.removeAttribute('aria-current');
+      b.classList.toggle('mystere', !k); b.classList.toggle('brille', k && !ici && !memo.lit('o' + n)); b.querySelector('span').textContent = k ? NOMS[n] : '???'; b.setAttribute('aria-label', k ? NOMS[n] : 'Cadeau mystère');
+      P.icone(b.querySelector('canvas'), k ? n : 0, ici ? '#2a1405' : b.classList.contains('brille') ? '#ffe9b0' : '#a79fce'); });
   }
-  $$('#onglets button').forEach((b) => { b.onclick = () => { S.clic(); onglet(+b.dataset.o); }; });
+  // L'onglet suivant se dévoile quand elle arrive en bas de la page (casier frappé, lettre ouverte).
+  const enBas = (p) => p.scrollHeight - p.scrollTop - p.clientHeight < 30;
+  function verifieBas() {
+    if (nom !== 'appli' || stage.dataset.scene !== 'appli' || courant > 2) return; const n = courant + 1; if (connu(n)) return;
+    if (courant === 1 ? !$('#bon').classList.contains('la') || impression : !$('#lettre').classList.contains('la') || $('#lettre').classList.contains('deplie')) return;
+    if (!enBas($('#p' + courant))) return; memo.ecrit('rev' + n, '1'); S.bravo(); barre(); bouton(n).classList.add('devoile');
+  }
+  $('#p1').addEventListener('scroll', verifieBas, { passive: true }); $('#p2').addEventListener('scroll', verifieBas, { passive: true }); setInterval(verifieBas, 500);
+  let patience = 0;
+  function onglet(n) {
+    const avant = courant, moi = ++visite; courant = n; appli.dataset.onglet = n; barre(); majDates();
+    if (n === 1) { S.stopPiste('enveloppe', 1.2); S.stopPiste('poeme', 1.2); S.volume(0.32, 1.8); }
+    if (n === 2) {
+      const z = $('#env-zone'); S.stopPiste('poeme', 1);
+      if (memo.lit('lettre')) { S.coupe(1); S.piste('enveloppe'); }
+      else { z.classList.remove('prete', 'vient'); z.getBoundingClientRect(); z.classList.add('vient'); $('#env').disabled = true; S.coupe(3).then(() => { if (moi === visite && courant === 2) { z.classList.add('prete'); $('#env').disabled = false; } }); }
+    }
+    if (n === 3) { appli.classList.remove('fini', 'seuil-la'); session++; $('#p3').scrollTop = 0; S.silence(avant === 3 ? 0.3 : 2.4).then(() => { if (moi === visite && courant === 3) appli.classList.add('seuil-la'); }); }
+  }
+  $$('#onglets button').forEach((b) => { b.onclick = () => { const n = +b.dataset.o; if (!connu(n)) { S.toc(); b.classList.remove('non'); b.getBoundingClientRect(); b.classList.add('non'); const p = $('#patience'); p.textContent = n === 3 && !connu(2) ? 'Chaque chose en son temps.' : 'Va d\'abord au bout de cette page.'; p.classList.add('vu'); clearTimeout(patience); patience = setTimeout(() => p.classList.remove('vu'), 2200); return; } if (n === courant) return; S.clic(); onglet(n); }; });
 
   const cas = { secousse: 0, coups: 0, ouvert: false }, cc = $('#casier canvas'); let cx = null;
-  let pret = false;
-  function prepareAppli() {
-    if (pret) return; pret = true;
-    $$('#onglets button').forEach((b) => { if (!memo.lit('o' + b.dataset.o)) b.classList.add('neuf'); });
-    const w = Math.ceil(stage.clientWidth / PX); cc.width = w; cc.height = 118; cx = cc.getContext('2d'); cx.imageSmoothingEnabled = false;
-    const j = joursAvant(T.casier.date); cas.ouvert = j <= 0;
+  let pret = false, impression = false;
+  // Toutes les phrases liées aux dates, recalculées à chaque ouverture, à chaque retour dans l'app et chaque minute (heure de Paris).
+  function majDates() {
+    const j = joursAvant(T.casier.date), c = T.casier; cas.ouvert = j <= 0;
     $('#c-sous').textContent = cas.ouvert ? "C'est ouvert. Il ne manque plus que toi." : "Quelque chose t'attend là-dedans. Impossible de l'envoyer par téléphone, il faudra venir.";
-    $('#bon-date').textContent = T.casier.dateTexte; $('#bon-j').textContent = j > 1 ? `Dans ${j} jours` : j === 1 ? "C'est demain" : j === 0 ? "C'est aujourd'hui" : 'Le casier est ouvert';
+    $('#bon-date').textContent = c.dateTexte; $('#bon-j').textContent = j > 1 ? `Dans ${j} jours` : j === 1 ? "C'est demain" : j === 0 ? "C'est aujourd'hui" : 'Le casier est ouvert';
+    $('#bon-ou').textContent = cas.ouvert ? 'Tout est en haut de cette page' : 'Ajouté ici le 9 janvier'; if (cas.coups >= 3) $('#c-aide').textContent = cas.ouvert ? 'Le casier est ouvert' : "Fermé jusqu'au 9 janvier";
+    $('#important').hidden = cas.ouvert; $('#important p').textContent = fr(c.important); $('#infos').hidden = !cas.ouvert;
+    $('#inf-lieu').textContent = fr(c.lieu || "Ex t'envoie le lieu par message."); $('#inf-heure').textContent = fr(c.heure || ''); $('#inf-prec').textContent = fr(c.precision || '');
     const k = joursAvant(T.invitation.date); $('#i-jours').textContent = k > 0 ? k : ''; $('#i-jtxt').textContent = k > 1 ? 'jours à attendre' : k === 1 ? "jour, c'est demain" : k === 0 ? "C'est ce soir" : "C'était bien, non ?";
-    $('.i-blague').textContent = k > 30 ? T.invitation.blague : 'Tu vois, on a fini par y arriver.'; $('#non').textContent = T.invitation.reflechir[0];
+    $('.i-blague').textContent = fr(k > 30 ? T.invitation.blague : 'Tu vois, on a fini par y arriver.');
+  }
+  setInterval(() => { if (pret) majDates(); }, 60000);
+  // Au retour dans l'app : si les textes ont changé en ligne (le lieu ajouté le jour J), on recharge.
+  let textes = null; const litTextes = () => fetch('contenu.js', { cache: 'no-store' }).then((r) => r.ok ? r.text() : null).catch(() => null);
+  litTextes().then((t) => { textes = t; });
+  document.addEventListener('visibilitychange', async () => { if (document.hidden) return; if (pret) majDates(); const t = await litTextes(); if (t && textes && t !== textes && (nom === 'titre' || nom === 'install' || (nom === 'appli' && courant === 1))) location.reload(); });
+  function prepareAppli() {
+    if (pret) return; pret = true; $('.dos-aff b').innerHTML = ''; T.invitation.sousTitre.forEach((l) => { const s = document.createElement('span'); s.textContent = fr(l); $('.dos-aff b').append(s); }); P.icone($('#seuil canvas'), 3, '#ffcf6b');
+    const w = Math.ceil(stage.clientWidth / PX); cc.width = w; cc.height = 118; cx = cc.getContext('2d'); cx.imageSmoothingEnabled = false;
+    majDates(); $('#non').textContent = T.invitation.reflechir[0];
     if (memo.lit('casier')) { T.casier.indices.forEach(indice); cas.coups = 3; finCasier(false); }
     if (memo.lit('lettre')) { $('#env-zone').hidden = true; $('#lettre').classList.add('la'); }
     if (memo.lit('oui')) $('#lettre').classList.add('oui');
     composer();
   }
   function indice(txt) { const p = document.createElement('p'); p.className = 'indice'; p.textContent = fr(txt); $('#indices').append(p); }
-  function finCasier(anime) { $('#c-aide').textContent = cas.ouvert ? 'Le casier est ouvert' : 'Fermé jusqu\'au 9 janvier'; const b = $('#bon'); b.classList.add('la'); if (anime) { b.classList.add('imprime'); S.imprime(); $('#p1').scrollTo({ top: b.offsetTop - 130, behavior: 'smooth' }); } }
+  function finCasier(anime) { $('#c-aide').textContent = cas.ouvert ? 'Le casier est ouvert' : 'Fermé jusqu\'au 9 janvier'; const b = $('#bon'); b.classList.add('la'); if (anime) { impression = true; attend(1500).then(() => { impression = false; }); b.classList.add('imprime'); S.imprime(); $('#p1').scrollTo({ top: b.offsetTop - 130, behavior: 'smooth' }); } }
   $('#casier').onclick = async () => {
     S.toc(); cas.secousse = 1; if (cas.coups >= 3) return; const n = cas.coups++;
     $('#c-aide').textContent = ['Encore', 'Encore une fois', 'Ça imprime...'][n]; await attend(260); S.papier(); indice(T.casier.indices[n]);
@@ -138,11 +202,11 @@
   }
   let ouvreEnv = false;
   $('#env').onclick = async () => {
-    if (ouvreEnv) return; ouvreEnv = true; S.cachet(); $('#env').classList.add('ouvre'); await attend(450); S.papier(); await attend(1250);
+    if (ouvreEnv || !$('#env-zone').classList.contains('prete')) return; ouvreEnv = true; S.piste('enveloppe'); S.cachet(); $('#env').classList.add('ouvre'); await attend(450); S.papier(); await attend(1250);
     $('#env-zone').classList.add('part'); await attend(480); $('#env-zone').hidden = true; $('#p2').scrollTop = 0; $('#lettre').classList.add('la', 'deplie'); S.papier(); await attend(500); S.papier(); await attend(600); S.papier(); S.bravo(); memo.ecrit('lettre', '1');
     await attend(1100); $('#lettre').classList.remove('deplie');
   };
-  af.onclick = () => { S.papier(); af.classList.toggle('dos'); $('.aide-aff').textContent = af.classList.contains('dos') ? 'Notre version' : "Touche l'affiche"; };
+  af.onclick = $('.aide-aff').onclick = () => { S.papier(); af.classList.toggle('dos'); const d = af.classList.contains('dos'); $('.aide-aff').textContent = d ? "Retourner l'affiche" : "Touche l'affiche"; $('.aide-aff').classList.add('vue'); };
   $('#oui').onclick = () => { $('#lettre').classList.add('oui'); memo.ecrit('oui', '1'); S.tampon(); setTimeout(() => S.bravo(), 180); confettis($('.pli-3')); };
   let nn = 0; $('#non').onclick = () => { S.clic(); nn = Math.min(nn + 1, T.invitation.reflechir.length - 1); $('#non').textContent = T.invitation.reflechir[nn]; };
   function confettis(el) {
@@ -151,42 +215,58 @@
   }
 
   // ---------- Poésie manuscrite ----------
-  let ecrit = false, mots = [], vite = false, session = 0;
+  let mots = [], vite = false, session = 0;
   const poeme = $('#poeme'), plume = $('#plume'), p3 = $('#p3');
   function composer() {
     poeme.innerHTML = ''; mots = [];
-    const ajoute = (l, cl) => { const p = document.createElement('p'); if (cl) p.className = cl; l.split(/(?<= )/).forEach((m) => { if (!m) return; const s = document.createElement('span'); s.textContent = m; p.append(s); mots.push({ s, fin: false }); }); if (mots.length) mots[mots.length - 1].fin = true; poeme.append(p); };
+    const ajoute = (l, cl) => { const p = document.createElement('p'); if (cl) p.className = cl; l.split(/(?<= )/).forEach((m) => { if (!m) return; const s = document.createElement('span'); s.textContent = m; p.append(s); if (!mots.length && /\p{L}/u.test(m[0])) { s.textContent = m.slice(1); const g = document.createElement('i'); g.className = 'lettrine'; g.textContent = m[0]; s.prepend(g); } mots.push({ s, fin: false }); }); if (mots.length) { if (l) mots[mots.length - 1].fin = true; else mots[mots.length - 1].strophe = true; } poeme.append(p); };
     fr(T.poesie).split('\n').forEach((l) => ajoute(l)); ajoute(T.signature, 'sig');
   }
   const montre = (s, p) => { const v = p >= 1 ? 'inset(-30% -20% -30% -20%)' : `inset(-30% ${(1 - p) * 100}% -30% -10%)`; s.style.clipPath = v; s.style.webkitClipPath = v; s.style.visibility = p > 0 ? 'visible' : 'hidden'; };
   // Ajuste la taille pour qu'un vers tienne sur une ligne ; s'il est vraiment trop long, il passe à la ligne.
-  function ajuste() { const st = getComputedStyle(poeme), larg = poeme.clientWidth - 16, x = document.createElement('canvas').getContext('2d'); if (larg < 100) return; x.font = `500 100px ${st.fontFamily}`; const max = Math.max(...T.poesie.split('\n').map((l) => x.measureText(l).width)) / 100; poeme.style.fontSize = Math.max(20, Math.min(28, larg / max)) + 'px'; }
+  function ajuste() { const st = getComputedStyle(poeme), larg = poeme.clientWidth - 16, x = document.createElement('canvas').getContext('2d'); if (larg < 100) return; x.font = `700 100px ${st.fontFamily}`; const max = Math.max(...T.poesie.split('\n').map((l) => x.measureText(l).width)) / 100; poeme.style.fontSize = Math.max(25, Math.min(40, larg / (max + 0.75))) + 'px'; }
   const image = () => new Promise((r) => requestAnimationFrame(r));
   async function ecrire() {
     const moi = ++session; vite = false; appli.classList.remove('fini'); mots.forEach((m) => montre(m.s, 0)); p3.scrollTo({ top: 0 });
-    try { await document.fonts.load('500 26px Caveat', 'é'); } catch (_) {}
+    try { await Promise.all([document.fonts.load('700 30px Tangerine', 'é'), document.fonts.load('700 60px UnifrakturCook', 'T')]); } catch (_) {}
     ajuste(); if (moi !== session) return;
     if (doux) { mots.forEach((m) => montre(m.s, 1)); return fini(); }
     plume.style.opacity = 1; const papier = $('#papier');
     for (const m of mots) {
-      const r = m.s.getBoundingClientRect(), b = papier.getBoundingClientRect(), x0 = r.left - b.left, y0 = r.top - b.top, w = r.width; let d = 0, av = performance.now(), sf = 0;
-      const bas = y0 + b.top + 150 - p3.getBoundingClientRect().bottom + 70; if (bas > 0) p3.scrollTo({ top: p3.scrollTop + bas + 60, behavior: 'smooth' });
+      const r = m.s.getBoundingClientRect(), b = papier.getBoundingClientRect(), x0 = r.left - b.left, y0 = r.top - b.top + r.height * 0.66, w = r.width; let d = 0, av = performance.now(), sf = 0;
+      const bas = y0 + b.top + 20 - p3.getBoundingClientRect().bottom + 70; if (bas > 0) p3.scrollTo({ top: p3.scrollTop + bas + 60, behavior: 'smooth' });
       while (d < w) {
         await image(); if (moi !== session) return; const n = performance.now(), e = Math.min(50, n - av) / 1000; av = n;
-        if (courant !== 3 || nom !== 'appli') { plume.style.opacity = 0; continue; } plume.style.opacity = 1;
-        d += e * (vite ? 620 : 118); montre(m.s, d / w); if (n - sf > 95) { S.plume(); sf = n; }
-        plume.style.transform = `translate(${x0 + Math.min(d, w) - 2}px,${y0 + 30 - 58 + Math.sin(d * 0.55) * 5}px) rotate(${Math.sin(d * 0.21) * 4}deg)`;
+        if (nom !== 'appli') { plume.style.opacity = 0; continue; } plume.style.opacity = 1;
+        d += e * (vite ? 620 : 92); montre(m.s, d / w); if (n - sf > 95) { S.plume(); sf = n; }
+        plume.style.transform = `translate(${x0 + Math.min(d, w) - 4}px,${y0 - 128 + Math.sin(d * 0.6) * 5}px) rotate(${Math.sin(d * 0.21) * 5}deg)`;
       }
-      montre(m.s, 1); await attend(vite ? 0 : m.fin ? 330 : 28); if (moi !== session) return;
+      montre(m.s, 1); if (m.strophe && !vite) { plume.classList.add('encre'); plume.style.transform = `translate(${papier.clientWidth - 60}px,${y0 - 40}px) rotate(14deg)`; await attend(1000); plume.classList.remove('encre'); } // elle reprend de l'encre
+      await attend(vite ? 0 : m.fin ? 330 : 28); if (moi !== session) return;
     }
-    plume.style.opacity = 0; fini();
+    plume.style.opacity = 0; await attend(500); if (moi !== session) return; S.tampon(); fini();
   }
-  function fini() { appli.classList.add('fini'); }
+  function fini() { appli.classList.add('fini'); $('#b-direct').hidden = false; }
+  // Plein écran : on filme Ex de dos à son bureau, la caméra s'approche de la feuille, puis la plume écrit.
+  const plein = () => { const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; if (f && !matchMedia('(display-mode: standalone)').matches && navigator.standalone !== true) try { const p = f.call(d); if (p && p.catch) p.catch(() => {}); } catch (_) {} };
+  $('#b-plein').onclick = async () => {
+    if (nom !== 'appli') return; plein(); S.clic(); S.coupe(0.3); S.piste('poeme'); const moi = ++session; mots.forEach((m) => montre(m.s, 0)); appli.classList.remove('fini', 'arrive');
+    noir.classList.remove('off'); await attend(480); nom = 'cine'; stage.dataset.scene = 'cine'; appli.classList.add('plein'); mesure(); jeu.style.transition = 'none'; jeu.style.transform = ''; scene = P.ECRIT; P.ECRIT.init(); await attend(80); noir.classList.add('off');
+    const [x, y] = P.ECRIT.feuille(), dur = doux ? 1500 : 6400; jeu.style.transformOrigin = `${x * PX}px ${y * PX}px`; const tx = stage.clientWidth / 2 - x * PX, ty = stage.clientHeight * 0.42 - y * PX, vue = (k, z) => `translate(${tx * k}px,${ty * k}px) scale(${z})`;
+    const an = doux ? null : jeu.animate([{ transform: vue(0, 1), easing: 'ease-in-out' }, { transform: vue(0.18, 1.14), offset: 0.5, easing: 'cubic-bezier(.6,0,.75,.4)' }, { transform: vue(0.75, 1.9), offset: 0.78, easing: 'cubic-bezier(.4,0,.9,.5)' }, { transform: vue(1, 8) }], { duration: dur, fill: 'forwards' });
+    await attend(dur - 520); p3.scrollTop = 0; appli.classList.add('arrive'); await attend(900); if (an) an.cancel(); scene = null; nom = 'appli'; stage.dataset.scene = 'appli'; if (moi !== session) return; await attend(300); ecrire();
+  };
+  // Bouton maison : retour à l'écran d'accueil de l'app.
+  P.icone($('#maison canvas'), 'maison', '#ffe9b0');
+  $('#maison').onclick = async () => {
+    if (nom !== 'appli') return; S.clic(); session++; visite++; S.stopPiste('poeme', 1.4); S.stopPiste('enveloppe', 1.4); if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    noir.classList.remove('off'); await attend(480); appli.classList.remove('ouverte', 'plein', 'fini', 'arrive', 'seuil-la'); appli.inert = true; courant = 1; mesure(); jeu.style.transform = ''; await vers('titre', P.TITRE, false); await attend(60); noir.classList.add('off'); S.volume(0.5, 2.5);
+  };
   $('#papier').addEventListener('click', () => { vite = true; });
-  $('#reecrire').onclick = () => { S.papier(); ecrire(); };
+  $('#reecrire').onclick = (e) => { e.stopPropagation(); S.papier(); ecrire(); };
 
   // ---------- Lanterne ----------
-  $('#b-lacher').onclick = async () => { const v = $('#v-txt'); v.blur(); $('.vole span').textContent = v.value.trim(); mesure(); scene = P.CIEL; P.CIEL.t0 = temps; P.CIEL.init(); nom = 'final'; stage.dataset.scene = 'final'; S.volume(0.5, 3); S.vent(); };
+  $('#b-lacher').onclick = async () => { const v = $('#v-txt'); v.blur(); $('.vole span').textContent = v.value.trim(); mesure(); scene = P.CIEL; P.CIEL.t0 = temps; P.CIEL.init(); nom = 'final'; stage.dataset.scene = 'final'; S.stopPiste('poeme', 2.5); S.volume(0.5, 3); S.vent(); };
   $('#b-retour').onclick = () => { S.clic(); scene = null; nom = 'appli'; stage.dataset.scene = 'appli'; S.volume(0.32, 1); };
 
   // ---------- Son ----------
@@ -199,7 +279,7 @@
   document.addEventListener('click', () => S.reveille());
   addEventListener('resize', () => { if (document.activeElement !== $('#v-txt')) mesure(); });
   (async () => {
-    try { await Promise.race([Promise.all([document.fonts.load('8px "Press Start 2P"', 'A'), document.fonts.load('26px Caveat', 'A')]), attend(3500)]); } catch (_) {}
+    try { await Promise.race([Promise.all([document.fonts.load('8px "Press Start 2P"', 'A'), document.fonts.load('26px Caveat', 'A'), document.fonts.load('700 30px Tangerine', 'A')]), attend(3500)]); } catch (_) {}
     mesure(); majSon(); if (memo.lit('vu')) $('#b-direct').hidden = false;
     const inst = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
     requestAnimationFrame(boucle); await vers(inst ? 'titre' : 'install', P.TITRE);

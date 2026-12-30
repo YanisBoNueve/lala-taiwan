@@ -6,19 +6,19 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Lala 2" />
+  <meta name="apple-mobile-web-app-title" content="Les cadeaux de Lala" />
   <meta name="format-detection" content="telephone=no, date=no, address=no" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#140f2e" />
-  <meta property="og:title" content="Lala à Taïwan" />
+  <meta property="og:title" content="Les cadeaux de Lala" />
   <meta property="og:description" content="Épisode 2. Mets le son." />
-  <title>Lala à Taïwan</title>
+  <title>Les cadeaux de Lala</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
   <link rel="icon" href="icons/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Poiret+One&family=Josefin+Sans:wght@400;600&family=Caveat:wght@500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Poiret+One&family=Josefin+Sans:wght@400;600&family=Caveat:wght@500&family=Tangerine:wght@700&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -29,7 +29,7 @@
   <!-- INSTALLATION -->
   <section id="install" class="ecran">
     <div class="install-in">
-      <h1>LALA À<br>TAÏWAN</h1>
+      <h1>LES CADEAUX<br>DE LALA</h1>
       <p class="note">Ouvre bien ce lien dans <b>Safari</b>, pas dans Instagram ni dans Chrome.</p>
       <p>Avant de commencer, installe le jeu sur ton écran d'accueil :</p>
       <ol>
@@ -47,7 +47,7 @@
   <section id="titre" class="ecran">
     <div class="titre-haut">
       <p class="episode">Épisode 2</p>
-      <h1>LALA À<br>TAÏWAN</h1>
+      <h1>LES<br>CADEAUX<br>DE LALA</h1>
     </div>
     <div class="titre-bas">
       <button class="btn-px" id="b-start">Commencer</button>
@@ -62,6 +62,15 @@
   <div id="dialogue" role="dialog" aria-live="polite">
     <p class="qui"></p><p class="txt"></p><div class="choix"></div><span class="fleche">▼</span>
   </div>
+
+  <!-- CHAT -->
+  <section id="chat" class="ecran">
+    <div class="chat-haut">
+      <p class="ronron"><span>Ronron</span><i><b></b></i></p>
+      <p id="chat-dit" aria-live="polite"></p>
+    </div>
+    <button class="btn-px" id="b-chat"></button>
+  </section>
 
   <!-- CHAMBRE -->
   <p id="lieu" class="hud"></p>
@@ -81,7 +90,7 @@
           </button>
           <div class="notif-b">
             <span class="ic-meteo"></span>
-            <span class="n-in"><span class="n-tete"><b>Météo</b><time>il y a 12 min</time></span><span class="n-txt">Taipei : 100 % de chances de bubble tea.</span></span>
+            <span class="n-in"><span class="n-tete"><b>Météo</b><time>il y a 12 min</time></span><span class="n-txt" id="meteo"></span></span>
           </div>
         </div>
         <p class="tel-aide">Touche la notification</p>
@@ -94,6 +103,10 @@
   <main id="appli" data-onglet="1" inert>
     <section class="page" id="p1">
       <header><h2>Casier 09</h2><p id="c-sous"></p></header>
+      <section id="infos" hidden>
+        <h3>Où récupérer tes deux cadeaux</h3>
+        <p id="inf-lieu"></p><p id="inf-heure"></p><p id="inf-prec"></p>
+      </section>
       <button id="casier" aria-label="Frapper au casier"><canvas></canvas></button>
       <p id="c-aide">Frappe trois fois</p>
       <div id="indices"></div>
@@ -104,12 +117,17 @@
         <dl>
           <dt>Bénéficiaire</dt><dd>Lala, en personne</dd>
           <dt>Contenu</dt><dd>2 pièces, confidentiel</dd>
-          <dt>Où et quand</dt><dd>Ex te le dira en temps voulu</dd>
+          <dt>Où et quand</dt><dd id="bon-ou"></dd>
           <dt>Pièce d'identité</dt><dd>Inutile, je devrais te reconnaître</dd>
         </dl>
         <div class="tampon">À RETIRER<br>EN MAIN PROPRE</div>
         <div class="barres" aria-hidden="true"></div>
       </article>
+      <section id="important">
+        <h3>Important</h3>
+        <p></p>
+        <a href="rappel.ics" id="b-rappel">Ajouter le rappel à mon calendrier</a>
+      </section>
     </section>
 
     <section class="page" id="p2">
@@ -128,13 +146,13 @@
         </button>
         <p class="aide-env">Touche pour ouvrir</p>
       </div>
-      <article id="lettre">
+      <div id="lettre-zone"><article id="lettre">
         <div class="pli pli-1">
           <button id="affiche" aria-label="Retourner l'affiche">
             <img src="img/affiche.jpg" alt="Affiche de La La Land en ciné-concert, Le Grand Rex, Paris" />
-            <canvas></canvas>
+            <span class="dos-aff"><canvas></canvas><b></b></span>
           </button>
-          <p class="aide-aff">Touche l'affiche</p>
+          <button class="aide-aff">Touche l'affiche</button>
         </div>
         <div class="pli pli-2">
           <p class="i-lala">Lala,</p>
@@ -151,27 +169,38 @@
           <div class="rsvp"><button id="oui">Je viens</button><button id="non"></button></div>
           <div class="accepte">INVITATION<br>ACCEPTÉE</div>
         </div>
-      </article>
+      </article></div>
+      <div class="poste" id="poste-enveloppe" hidden><p>Touche la vidéo pour lancer la musique</p><div class="tv"><div></div></div></div>
     </section>
 
     <section class="page" id="p3">
+      <div id="seuil">
+        <canvas width="16" height="16" aria-hidden="true"></canvas>
+        <h2>La page n'est plus blanche</h2>
+        <p>Il y a quelque chose d'écrit pour toi. Ça se lit en grand, avec le son, et sans se presser.</p>
+        <button id="b-plein">Passer en plein écran</button>
+      </div>
       <article id="papier">
+        <svg class="orne" viewBox="0 0 200 26" aria-hidden="true"><g fill="none" stroke="#8f1d1d" stroke-width="1.5" stroke-linecap="round"><path d="M96 13C80 -3 62 3 66 12c3 6 12 3 10-2M66 12C54 24 34 22 6 13M104 13c16-16 34-10 30-1-3 6-12 3-10-2M134 12c12 12 32 10 60 1"/><path d="M40 18c-4-8-12-10-18-8 4 6 10 9 18 8zM160 18c4-8 12-10 18-8-4 6-10 9-18 8z" fill="#b8862f" stroke="#7a5414" stroke-width="1"/></g><path d="M100 5l6 8-6 8-6-8z" fill="#8f1d1d"/></svg>
         <div id="poeme"></div>
-        <svg id="plume" viewBox="0 0 60 60" aria-hidden="true"><path d="M2 58 L10 38 L20 48Z" fill="#c99a3a"/><path d="M2 58 L13 45" stroke="#4a3510" stroke-width="1.4"/><path d="M10 38 L42 6 Q50 0 56 4 Q60 10 53 17 L20 48Z" fill="#2a1f52"/><path d="M14 38 L45 8" stroke="#6b5aa8" stroke-width="2" stroke-linecap="round"/></svg>
+        <div class="sceau" aria-hidden="true"><i></i></div>
+        <svg id="plume" viewBox="0 0 110 130" aria-hidden="true"><path d="M20 100C22 66 40 28 74 10C88 3 101 2 106 4C108 14 104 30 94 46C78 73 52 92 27 100Z" fill="#f7efdd" stroke="#b9a37c" stroke-width="1"/><path d="M27 100C52 92 78 73 94 46C104 30 108 14 106 4C84 28 48 66 24 102Z" fill="#d9c6a0"/><g stroke="#b9a37c" stroke-width="1" fill="none"><path d="M36 82L29 74M46 70L36 58M57 57L47 42M69 44L61 27M81 31L76 14M40 80L55 82M50 69L70 68M62 56L84 53M74 42L96 37M86 28L103 21"/></g><path d="M106 4C82 30 44 72 12 119" fill="none" stroke="#8a6a3c" stroke-width="2.4" stroke-linecap="round"/><path d="M16 111L4 128L14 121L22 107Z" fill="#3a2010"/></svg>
       </article>
       <button id="reecrire" class="lien">Réécrire la page</button>
       <section id="voeu">
         <h3>Et pour les bougies ?</h3>
-        <p>À Pingxi, près de Taipei, on écrit un vœu sur une lanterne et on la laisse partir. Le tien reste entre elle et toi.</p>
+        <p>À Pingxi, à Taïwan, on écrit un vœu sur une lanterne et on la laisse partir. Le tien reste entre elle et toi.</p>
         <div class="lanterne"><textarea id="v-txt" maxlength="70" rows="3" placeholder="Ton vœu" aria-label="Ton vœu"></textarea></div>
         <button id="b-lacher">Lâcher la lanterne</button>
       </section>
+      <div class="poste" id="poste-poeme" hidden><p>Touche la vidéo pour lancer la musique</p><div class="tv"><div></div></div></div>
     </section>
 
+    <p id="patience" aria-live="polite"></p>
     <nav id="onglets" aria-label="Cadeaux">
-      <button data-o="1"><canvas width="16" height="16"></canvas><span>9 janvier</span></button>
-      <button data-o="2"><canvas width="16" height="16"></canvas><span>Enveloppe</span></button>
-      <button data-o="3"><canvas width="16" height="16"></canvas><span>Page blanche</span></button>
+      <button data-o="1"><canvas width="16" height="16"></canvas><span></span></button>
+      <button data-o="2"><canvas width="16" height="16"></canvas><span></span></button>
+      <button data-o="3"><canvas width="16" height="16"></canvas><span></span></button>
     </nav>
   </main>
 
@@ -182,6 +211,7 @@
     <button class="lien-px" id="b-retour">Revenir aux cadeaux</button>
   </section>
 
+  <button id="maison" aria-label="Revenir à l'écran d'accueil"><canvas width="12" height="12"></canvas></button>
   <button id="son" aria-label="Couper le son"><canvas width="12" height="12"></canvas></button>
   <div id="noir"></div>
 </div>
