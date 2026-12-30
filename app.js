@@ -46,7 +46,7 @@
   // Vraie température à Taïwan ; si elle est introuvable, on n'affiche rien plutôt qu'un chiffre inventé.
   let temp = null;
   fetch('https://api.open-meteo.com/v1/forecast?latitude=25.03&longitude=121.56&current=temperature_2m').then((r) => r.json()).then((j) => { if (Number.isFinite(j.current.temperature_2m)) temp = Math.round(j.current.temperature_2m); }).catch(() => {});
-  const PENSEES = [[70, () => temp === null ? '' : T.pensees.temperature.replace('{temp}', temp)], [286, () => T.pensees.anniversaire]];
+  const PENSEES = [[286, () => T.pensees.anniversaire]];
   let pens = -1, pensFin = 0, parle = false, vuChat = false, finRue = false, immobile = 0;
   function debutRue() { Object.assign(R, { x: 24, cam: 0, the: false, bloque: false, marche: false, auto: false, dist: 0 }); pens = -1; pensFin = 0; parle = vuChat = finRue = false; immobile = 0; doigt = false; relache = 0; jeu.style.transition = ''; $('#notif').classList.remove('la', 'appel'); $('.tel-aide').classList.remove('vu'); $('#tel').classList.remove('vibre'); }
   function suitRue() {
@@ -125,7 +125,7 @@
   // ---------- Appli ----------
   const appli = $('#appli');
   async function entreAppli(r) {
-    S.prepare('enveloppe', T.musiques.enveloppe, $('#poste-enveloppe')); S.prepare('poeme', T.musiques.poeme, $('#poste-poeme'));
+    S.debloquer(); S.prepare('enveloppe', T.musiques.enveloppe); S.prepare('poeme', T.musiques.poeme);
     const s = stage.getBoundingClientRect(); prepareAppli();
     appli.style.clipPath = r ? `inset(${r.top - s.top}px ${s.right - r.right}px ${s.bottom - r.bottom}px ${r.left - s.left}px round 24px)` : 'inset(50% 45% 50% 45% round 24px)';
     appli.style.visibility = 'visible'; appli.getBoundingClientRect(); nom = 'appli'; scene = null; appli.classList.add('ouverte'); appli.style.clipPath = ''; appli.inert = false;
@@ -149,7 +149,7 @@
   $('#p1').addEventListener('scroll', verifieBas, { passive: true }); $('#p2').addEventListener('scroll', verifieBas, { passive: true }); setInterval(verifieBas, 500);
   let patience = 0;
   function onglet(n) {
-    const avant = courant, moi = ++visite; courant = n; appli.dataset.onglet = n; barre(); majDates();
+    const avant = courant, moi = ++visite; courant = n; appli.dataset.onglet = n; rentre(); barre(); majDates();
     if (n === 1) { S.stopPiste('enveloppe', 1.2); S.stopPiste('poeme', 1.2); S.volume(0.32, 1.8); }
     if (n === 2) {
       const z = $('#env-zone'); S.stopPiste('poeme', 1);
@@ -168,7 +168,7 @@
     $('#c-sous').textContent = cas.ouvert ? "C'est ouvert. Il ne manque plus que toi." : "Quelque chose t'attend là-dedans. Impossible de l'envoyer par téléphone, il faudra venir.";
     $('#bon-date').textContent = c.dateTexte; $('#bon-j').textContent = j > 1 ? `Dans ${j} jours` : j === 1 ? "C'est demain" : j === 0 ? "C'est aujourd'hui" : 'Le casier est ouvert';
     $('#bon-ou').textContent = cas.ouvert ? 'Tout est en haut de cette page' : 'Ajouté ici le 9 janvier'; if (cas.coups >= 3) $('#c-aide').textContent = cas.ouvert ? 'Le casier est ouvert' : "Fermé jusqu'au 9 janvier";
-    $('#important').hidden = cas.ouvert; $('#important p').textContent = fr(c.important); $('#infos').hidden = !cas.ouvert;
+    $('#important').hidden = cas.ouvert || impression || !$('#bon').classList.contains('la'); $('#important p').textContent = fr(c.important); $('#infos').hidden = !cas.ouvert;
     $('#inf-lieu').textContent = fr(c.lieu || "Ex t'envoie le lieu par message."); $('#inf-heure').textContent = fr(c.heure || ''); $('#inf-prec').textContent = fr(c.precision || '');
     const k = joursAvant(T.invitation.date); $('#i-jours').textContent = k > 0 ? k : ''; $('#i-jtxt').textContent = k > 1 ? 'jours à attendre' : k === 1 ? "jour, c'est demain" : k === 0 ? "C'est ce soir" : "C'était bien, non ?";
     $('.i-blague').textContent = fr(k > 30 ? T.invitation.blague : 'Tu vois, on a fini par y arriver.');
@@ -187,8 +187,11 @@
     if (memo.lit('oui')) $('#lettre').classList.add('oui');
     composer();
   }
+  // Rappel : Google Agenda sur Android, fichier de calendrier sur iPhone et ordinateur.
+  const rappel = $('#b-rappel');
+  if (/Android/i.test(navigator.userAgent)) { rappel.href = 'https://calendar.google.com/calendar/render?action=TEMPLATE&dates=20270109T090000Z/20270109T093000Z&text=' + encodeURIComponent('Casier 09 : le lieu est dévoilé') + '&details=' + encodeURIComponent("Ouvre Les cadeaux de Lala, onglet 9 janvier.\n" + location.href.split(/[?#]/)[0]); rappel.target = '_blank'; rappel.rel = 'noopener'; }
   function indice(txt) { const p = document.createElement('p'); p.className = 'indice'; p.textContent = fr(txt); $('#indices').append(p); }
-  function finCasier(anime) { $('#c-aide').textContent = cas.ouvert ? 'Le casier est ouvert' : 'Fermé jusqu\'au 9 janvier'; const b = $('#bon'); b.classList.add('la'); if (anime) { impression = true; attend(1500).then(() => { impression = false; }); b.classList.add('imprime'); S.imprime(); $('#p1').scrollTo({ top: b.offsetTop - 130, behavior: 'smooth' }); } }
+  function finCasier(anime) { $('#c-aide').textContent = cas.ouvert ? 'Le casier est ouvert' : 'Fermé jusqu\'au 9 janvier'; const b = $('#bon'); b.classList.add('la'); if (!anime) majDates(); else { impression = true; attend(1500).then(() => { impression = false; majDates(); }); b.classList.add('imprime'); S.imprime(); $('#p1').scrollTo({ top: b.offsetTop - 130, behavior: 'smooth' }); } }
   $('#casier').onclick = async () => {
     S.toc(); cas.secousse = 1; if (cas.coups >= 3) return; const n = cas.coups++;
     $('#c-aide').textContent = ['Encore', 'Encore une fois', 'Ça imprime...'][n]; await attend(260); S.papier(); indice(T.casier.indices[n]);
@@ -207,8 +210,27 @@
     await attend(1100); $('#lettre').classList.remove('deplie');
   };
   af.onclick = $('.aide-aff').onclick = () => { S.papier(); af.classList.toggle('dos'); const d = af.classList.contains('dos'); $('.aide-aff').textContent = d ? "Retourner l'affiche" : "Touche l'affiche"; $('.aide-aff').classList.add('vue'); };
-  $('#oui').onclick = () => { $('#lettre').classList.add('oui'); memo.ecrit('oui', '1'); S.tampon(); setTimeout(() => S.bravo(), 180); confettis($('.pli-3')); };
-  let nn = 0; $('#non').onclick = () => { S.clic(); nn = Math.min(nn + 1, T.invitation.reflechir.length - 1); $('#non').textContent = T.invitation.reflechir[nn]; };
+  $('#oui').onclick = () => { if (performance.now() - fuite < 350) return; rentre(); $('#lettre').classList.add('oui'); memo.ecrit('oui', '1'); S.tampon(); setTimeout(() => S.bravo(), 180); confettis($('.pli-3')); };
+  // « Je réfléchis » : le bouton file ailleurs sur l'écran dès qu'on le touche, on ne l'attrape jamais.
+  const non = $('#non'), rsvp = $('.rsvp'), trou = document.createElement('span'); trou.className = 'trou'; let nn = 0, fuite = -1e4;
+  function fuit(px, py) {
+    fuite = performance.now(); S.clic(); const s = appli.getBoundingClientRect(), r0 = non.getBoundingClientRect();
+    if (!non.classList.contains('fuit')) { rsvp.append(trou); appli.append(non); non.classList.add('fuit'); non.style.transition = 'none'; non.style.left = r0.left - s.left + 'px'; non.style.top = r0.top - s.top + 'px'; }
+    nn = Math.min(nn + 1, T.invitation.reflechir.length - 1); non.textContent = fr(T.invitation.reflechir[nn]); non.getBoundingClientRect(); non.style.transition = '';
+    const w = non.offsetWidth, h = non.offsetHeight, haut = $('#son').getBoundingClientRect().bottom - s.top + 10, bas = $('#onglets').getBoundingClientRect().top - s.top - h - 14, o = $('#oui').getBoundingClientRect(), cx0 = r0.left - s.left + r0.width / 2, cy0 = r0.top - s.top + r0.height / 2;
+    let mieux = null, note = -1e9;
+    for (let i = 0; i < 40; i++) { // loin du doigt et de sa place d'avant, jamais sur « Je viens »
+      const x = 12 + Math.random() * (s.width - w - 24), y = haut + Math.random() * Math.max(0, bas - haut), cx = x + w / 2, cy = y + h / 2;
+      const gene = x < o.right - s.left + 10 && x + w > o.left - s.left - 10 && y < o.bottom - s.top + 10 && y + h > o.top - s.top - 10, d = Math.min(Math.hypot(cx - px + s.left, cy - py + s.top), Math.hypot(cx - cx0, cy - cy0));
+      const v = Math.min(d, 230) + Math.random() * 60 - (gene ? 1e4 : 0); if (v > note) { note = v; mieux = [x, y]; }
+    }
+    non.style.left = mieux[0] + 'px'; non.style.top = mieux[1] + 'px';
+  }
+  function rentre() { if (!non.classList.contains('fuit')) return; trou.remove(); non.classList.remove('fuit'); non.removeAttribute('style'); rsvp.append(non); nn = 0; non.textContent = T.invitation.reflechir[0]; }
+  non.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false }); // pas de clic fantôme sur ce qu'il y a dessous
+  non.addEventListener('pointerdown', (e) => fuit(e.clientX, e.clientY));
+  non.onclick = (e) => { if (performance.now() - fuite > 500) fuit(e.clientX, e.clientY); };
+  new IntersectionObserver(([e]) => { if (!e.isIntersecting) rentre(); }).observe(rsvp); // elle remonte la lettre : il reprend sa place
   function confettis(el) {
     if (doux) return; for (let i = 0; i < 46; i++) { const d = document.createElement('i'); d.className = 'confetti'; d.style.cssText = `left:50%;top:60%;background:${['#ffcf6b', '#ff7a5c', '#5a3aa8', '#5fb3a6', '#ef5f95'][i % 5]}`; el.append(d); const a = Math.random() * 6.28, v = 70 + Math.random() * 190;
       d.animate([{ transform: 'none' }, { transform: `translate(${Math.cos(a) * v}px,${Math.sin(a) * v - 130}px) rotate(200deg)`, offset: 0.45, easing: 'ease-in' }, { transform: `translate(${Math.cos(a) * v * 1.2}px,${Math.sin(a) * v + 240}px) rotate(560deg)`, opacity: 0 }], { duration: 1500 + Math.random() * 900, easing: 'cubic-bezier(.1,.8,.4,1)' }).onfinish = () => d.remove(); }

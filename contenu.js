@@ -20,9 +20,7 @@ window.CONTENU = {
   },
 
   // === CE QUE LALA SE DIT EN MARCHANT ===
-  // {temp} est remplacé par la vraie température à Taïwan (la phrase est sautée si elle est introuvable).
   pensees: {
-    temperature: "Il fait {temp} degrés à Taïwan en ce moment.",
     anniversaire: "En même temps c'est mon anniv donc logique ??",
   },
 
@@ -60,14 +58,15 @@ window.CONTENU = {
     date: [2027, 10, 29],
     blague: "En vrai c'est dans longtemps mais me préviens pas la veille, flemme d'y aller avec un autre date",
     sousTitre: ["deux gogoles", "qui se marchent dessus"],
-    reflechir: ["Je réfléchis", "Toujours pas ?", "J'ai déjà les places, hein", "Bon. Je demande à ma mère ?"],
+    // Le bouton s'échappe à chaque appui. Première phrase : à sa place de base. La dernière reste.
+    reflechir: ["Je réfléchis", "Hop, la réflexion terminée", "J'y vais vraiment avec un autre date ??"],
   },
 
   // === MUSIQUES ===
-  // "debut" est en secondes. Si "fichier" est rempli (ex. "musique/enveloppe.mp3"), il remplace le lecteur YouTube.
+  // Fichiers audio enregistrés dans l'app : ils marchent sans connexion. "debut" est en secondes.
   musiques: {
-    enveloppe: { youtube: "Qgx1FKus-6c", debut: 31, fichier: "" },
-    poeme: { youtube: "5fgWsupzkCU", debut: 34, fichier: "" },
+    enveloppe: { fichier: "musique/enveloppe.m4a", debut: 0 },
+    poeme: { fichier: "musique/poeme.m4a", debut: 0 },
   },
 
   // === ONGLET 3 : LA POÉSIE ===

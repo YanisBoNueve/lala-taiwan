@@ -63,42 +63,32 @@
     jouer(vol = 0.5) { try { init(); if (!timer) timer = setInterval(planifier, 120); S.volume(vol, 2); } catch (_) {} },
     volume(v, s = 1) { if (!ac) return; const g = musique.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + s); },
     reveille() { if (ac && ac.state !== 'running' && !document.hidden) ac.resume().catch(() => {}); },
-    muet(m) { muet = m; for (const k in pistes) { const y = pistes[k].yt; if (y && y.mute) m ? y.mute() : y.unMute(); } if (ac) master.gain.setTargetAtTime(m ? 0 : 1, ac.currentTime, 0.05); },
+    muet(m) { muet = m; if (ac) master.gain.setTargetAtTime(m ? 0 : 1, ac.currentTime, 0.05); },
     // Baisse la musique de l'app jusqu'au silence, puis rend la main.
     coupe(s = 2) { S.volume(0.0001, s); return new Promise((r) => setTimeout(r, s * 1000)); },
     pause(p) { if (ac) (p ? ac.suspend() : ac.resume()).catch(() => {}); },
   };
   // ---------- Morceaux de l'enveloppe et du poème ----------
-  // Lecteur YouTube officiel, visible dans la page ; ou fichier audio local si « fichier » est rempli dans contenu.js.
-  const pistes = {}; let api = null;
-  const chargeApi = () => api || (api = new Promise((ok, non) => { window.onYouTubeIframeAPIReady = ok; const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { api = null; non(); }; document.head.append(s); }));
-  S.prepare = (nom, conf, boite) => {
-    if (pistes[nom]) return; const p = pistes[nom] = { conf, boite, yt: null, veut: false, joue: false, gain: null, src: null, n: 0 };
-    if (conf.fichier) { p.tampon = fetch(conf.fichier).then((r) => r.arrayBuffer()).then((b) => new Promise((ok, non) => ac.decodeAudioData(b, ok, non))); p.tampon.catch(() => {}); return; }
-    boite.hidden = false;
-    chargeApi().then(() => { new YT.Player(boite.querySelector('.tv > div'), { videoId: conf.youtube, width: '100%', height: '200', playerVars: { start: conf.debut, playsinline: 1, rel: 0, origin: location.origin }, events: {
-      onReady: (e) => { p.yt = e.target; if (muet) p.yt.mute(); if (p.veut) lance(p); },
-      onStateChange: (e) => { if (e.data === 1) { if (p.veut && p.yt.getCurrentTime() < conf.debut - 1) p.yt.seekTo(conf.debut, true); p.joue = true; boite.classList.remove('appel'); if (!p.veut) p.yt.pauseVideo(); } else if (e.data === 0 && p.veut) p.yt.playVideo(); }, // en boucle, toujours depuis « debut »
-      onError: (e) => { p.erreur = e.data; // une seconde chance, puis on garde la musique de l'app
-        if (!p.essai) { p.essai = 1; p.veut ? p.yt.loadVideoById(conf.youtube, conf.debut) : p.yt.cueVideoById(conf.youtube, conf.debut); return; } p.rate = true; boite.hidden = true; if (p.veut) S.volume(0.32, 1.5); } } }); }).catch(() => { delete pistes[nom]; boite.hidden = true; if (p.veut) S.volume(0.32, 1.5); });
+  // Fichiers audio de l'app, lus en boucle à partir de « debut ». Si un fichier manque, la musique d'ambiance prend le relais.
+  const pistes = {};
+  S.prepare = (nom, conf) => {
+    if (pistes[nom] || !ac) return; const p = pistes[nom] = { conf, veut: false, joue: false, gain: null, src: null };
+    p.tampon = fetch(conf.fichier).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => new Promise((ok, non) => ac.decodeAudioData(b, ok, non)));
+    p.tampon.catch(() => { delete pistes[nom]; if (p.veut) S.volume(0.32, 1.5); });
   };
-  function rampe(p, de, a, s, fin) { const n = ++p.n, t0 = performance.now(); (function f() { if (n !== p.n) return; const k = Math.min(1, (performance.now() - t0) / (s * 1000)); try { p.yt.setVolume(Math.round(de + (a - de) * k)); } catch (_) {} if (k < 1) setTimeout(f, 60); else if (fin) fin(); })(); }
-  function lance(p) {
-    if (p.rate) { S.volume(0.32, 1.5); return; } p.joue = false; p.yt.seekTo(p.conf.debut, true); p.yt.playVideo(); rampe(p, 30, 100, 1.2);
-    setTimeout(() => { if (p.veut && !p.joue) p.boite.classList.add('appel'); }, 3500); // lecture refusée par le téléphone : on montre le lecteur
-  }
   S.piste = (nom) => {
     const p = pistes[nom]; for (const k in pistes) if (k !== nom) S.stopPiste(k, 0.4); if (!p) { S.volume(0.32, 1.5); return; } if (p.veut) return; p.veut = true;
-    if (p.tampon) { p.tampon.then((b) => { if (!p.veut) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.loop = true; s.loopStart = p.conf.debut; s.loopEnd = b.duration; g.gain.setValueAtTime(0.0001, ac.currentTime); g.gain.linearRampToValueAtTime(0.9, ac.currentTime + 0.8); s.connect(g); g.connect(master); s.start(0, p.conf.debut); p.src = s; p.gain = g; }).catch(() => S.volume(0.32, 1.5)); return; }
-    if (p.yt) lance(p);
+    p.tampon.then((b) => {
+      if (!p.veut || p.src) return; const s = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime, d = p.conf.debut || 0;
+      s.buffer = b; s.loop = true; s.loopStart = d; s.loopEnd = b.duration; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.9, t + 0.4); s.connect(g); g.connect(master); s.start(0, d); p.src = s; p.gain = g; p.joue = true;
+    }).catch(() => {});
   };
   S.stopPiste = (nom, s = 2) => {
-    const p = pistes[nom]; if (!p || !p.veut) return; p.veut = false; p.boite.classList.remove('appel');
-    if (p.src) { const t = ac.currentTime; p.gain.gain.cancelScheduledValues(t); p.gain.gain.setValueAtTime(p.gain.gain.value, t); p.gain.gain.linearRampToValueAtTime(0.0001, t + s); p.src.stop(t + s + 0.05); p.src = null; }
-    else if (p.yt) rampe(p, 100, 0, s, () => { if (!p.veut) p.yt.pauseVideo(); });
+    const p = pistes[nom]; if (!p || !p.veut) return; p.veut = p.joue = false; if (!p.src) return;
+    const t = ac.currentTime, g = p.gain.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0.0001, t + s); p.src.stop(t + s + 0.05); p.src = null;
   };
   S.silence = (s = 2) => { for (const k in pistes) S.stopPiste(k, s); return S.coupe(s); };
-  S.etatPistes = () => Object.fromEntries(Object.entries(pistes).map(([k, p]) => [k, { veut: p.veut, joue: p.joue, etat: p.yt && p.yt.getPlayerState(), temps: p.yt && p.yt.getCurrentTime(), duree: p.yt && p.yt.getDuration(), rate: !!p.rate, erreur: p.erreur }]));
+  S.etatPistes = () => Object.fromEntries(Object.entries(pistes).map(([k, p]) => [k, { veut: p.veut, joue: p.joue, gain: p.gain && p.gain.gain.value, duree: p.src && p.src.buffer.duration }]));
 
   const fx = {
     ronron: (t) => { for (let i = 0; i < 13; i++) bruit(t + i * 0.04, 0.036, i % 2 ? 0.5 : 0.3, 150, 1.1, 'lowpass'); },
@@ -119,6 +109,6 @@
     vent: (t) => { bruit(t, 2.2, 0.25, 500, 0.6); [62, 69, 74, 78].forEach((n, i) => note(hz(n), t + i * 0.25, 3, 0.09, 'sine', sfx, 0.2)); },
   };
   for (const k in fx) S[k] = () => { try { if (ac && ac.state === 'running') fx[k](ac.currentTime + 0.005); } catch (_) {} };
-  document.addEventListener('visibilitychange', () => { S.pause(document.hidden); for (const k in pistes) { const p = pistes[k]; if (p.yt && p.veut) document.hidden ? p.yt.pauseVideo() : p.yt.playVideo(); } });
+  document.addEventListener('visibilitychange', () => S.pause(document.hidden));
   window.SON = S;
 })();

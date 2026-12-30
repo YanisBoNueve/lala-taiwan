@@ -1,3 +1,10 @@
+/* Polices libres (licence OFL) enregistrées dans l'app pour marcher sans connexion. */
+@font-face { font-family: "Press Start 2P"; font-weight: 400; font-display: swap; src: url(polices/pressstart.woff2) format("woff2"); }
+@font-face { font-family: "Poiret One"; font-weight: 400; font-display: swap; src: url(polices/poiret.woff2) format("woff2"); }
+@font-face { font-family: "Josefin Sans"; font-weight: 400 600; font-display: swap; src: url(polices/josefin.woff2) format("woff2"); }
+@font-face { font-family: "Caveat"; font-weight: 500; font-display: swap; src: url(polices/caveat.woff2) format("woff2"); }
+@font-face { font-family: "Tangerine"; font-weight: 700; font-display: swap; src: url(polices/tangerine.woff2) format("woff2"); }
+@font-face { font-family: "UnifrakturCook"; font-weight: 700; font-display: swap; src: url(polices/unifraktur.woff2) format("woff2"); }
 :root {
   --nuit: #140f2e; --encre: #241a45; --lampion: #ffcf6b; --corail: #ff7a5c; --creme: #fbf3e2;
   --px: "Press Start 2P", monospace; --deco: "Poiret One", "Josefin Sans", sans-serif; --corps: "Josefin Sans", "Avenir Next", sans-serif; --plume: "Tangerine", "Snell Roundhand", cursive; --main: "Caveat", "Bradley Hand", cursive;
@@ -207,19 +214,13 @@ canvas { image-rendering: pixelated; display: block; }
 .i-date { font-size: 21px; font-weight: 600; margin-top: 19px; line-height: 1.25; } .i-ou { font-size: 18px; margin-top: 3px; }
 .pli-3 { background: #f3e8fb; }
 .i-j { font-size: 20px; line-height: 1.3; } .i-j b { display: block; font-family: var(--deco); font-size: 66px; line-height: 1; -webkit-text-stroke: 1px; }
-.i-blague { font-size: 20px; line-height: 1.42; margin: 16px 0 22px; text-wrap: balance; }
-.rsvp { display: flex; gap: 10px; } .rsvp button { flex: 1; min-height: 54px; padding: 10px 8px 6px; font-size: 18px; line-height: 1.15; border: 2px solid #2a1c56; } #oui { background: #2a1c56; color: #ffe08a; font-weight: 600; }
-.accepte { position: absolute; left: 50%; top: 80%; font-family: var(--px); font-size: 14px; line-height: 1.7; color: #c4303c; border: 4px solid; background: rgba(243,232,251,.94); padding: 14px 16px 9px; opacity: 0; pointer-events: none; transform: translate(-50%,-50%) rotate(-9deg) scale(2.4); }
+.i-blague { font-size: 20px; line-height: 1.42; margin: 16px 0 36px; text-wrap: balance; }
+.rsvp { display: flex; gap: 10px; } .rsvp button { flex: 1; min-height: 54px; padding: 10px 8px 6px; font-size: 18px; line-height: 1.15; border: 2px solid #2a1c56; } #oui { background: #2a1c56; color: #ffe08a; font-weight: 600; } .trou { flex: 1; border: 2px dashed #b3a3cf; }
+#non { background: #fff; color: #2a1c56; font-weight: 600; box-shadow: 0 3px 0 #2a1c56; touch-action: none; }
+#non.fuit { position: absolute; z-index: 4; width: max-content; max-width: 232px; min-height: 60px; padding: 13px 18px 9px; font-size: 20px; line-height: 1.2; text-align: center; background: var(--lampion); color: #2a1405; border: 3px solid #2a1405; box-shadow: 0 0 0 4px #fffaf0, 0 10px 26px rgba(0,0,0,.45); transition: left .34s cubic-bezier(.2,1.4,.4,1), top .34s cubic-bezier(.2,1.2,.4,1); }
+.accepte { position: absolute; left: 50%; top: calc(100% - 54px); font-family: var(--px); font-size: 14px; line-height: 1.7; color: #c4303c; border: 4px solid; background: rgba(243,232,251,.94); padding: 14px 16px 9px; opacity: 0; pointer-events: none; transform: translate(-50%,-50%) rotate(-9deg) scale(2.4); }
 .oui .accepte { opacity: 1; transform: translate(-50%,-50%) rotate(-9deg); transition: transform .22s cubic-bezier(.5,0,1,.6), opacity .1s; } .oui .rsvp { opacity: .25; pointer-events: none; }
 .confetti { position: absolute; width: 9px; height: 9px; z-index: 5; pointer-events: none; }
-
-/* Lecteurs de musique */
-.poste { width: min(100%, 320px); margin: 26px auto 0; background: #1a1330; padding: 10px; border-radius: 14px; } .poste p { display: none; font-size: 18px; line-height: 1.3; text-align: center; color: #ffe9b0; padding: 8px 6px 10px; }
-.tv { height: 200px; border-radius: 6px; overflow: hidden; background: #000; } .tv iframe { display: block; width: 100%; height: 100%; border: 0; }
-.poste.appel { position: fixed; left: 50%; bottom: calc(var(--bas) + 110px); transform: translateX(-50%); width: 300px; margin: 0; z-index: 6; box-shadow: 0 0 0 4px var(--lampion), 0 14px 40px rgba(0,0,0,.6); } .poste.appel p { display: block; }
-
-/* Tant que l'enveloppe est fermée ou le poème pas lancé, le lecteur est chargé mais invisible : il dévoilerait la surprise. */
-#lettre-zone:not(:has(#lettre.la)) + .poste:not(.appel), #appli:not(.plein) #poste-poeme:not(.appel) { position: absolute; left: 0; right: 0; top: 0; opacity: 0; pointer-events: none; }
 
 /* 3 : poésie */
 #p3 { padding-inline: 14px; }
