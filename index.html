@@ -1,22 +1,23 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-lot="f7167f7c">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Les cadeaux de Lala" />
+  <meta name="apple-mobile-web-app-title" content="Lala's bday" />
   <meta name="format-detection" content="telephone=no, date=no, address=no" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#140f2e" />
-  <meta property="og:title" content="Les cadeaux de Lala" />
+  <meta property="og:title" content="Lala's bday" />
   <meta property="og:description" content="Épisode 2. Mets le son." />
-  <title>Les cadeaux de Lala</title>
+  <title>Lala's bday</title>
   <link rel="manifest" href="manifest.json" />
+  <script>if ('standalone' in navigator && /[#&]m=/.test(location.hash)) document.querySelector('[rel=manifest]').remove(); // iPhone : l'icône garde ainsi le lien privé en entier</script>
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
   <link rel="icon" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=f7167f7c" />
 </head>
 <body>
 <div id="stage" data-scene="chargement">
@@ -26,7 +27,7 @@
   <!-- INSTALLATION -->
   <section id="install" class="ecran">
     <div class="install-in">
-      <h1>LES CADEAUX<br>DE LALA</h1>
+      <h1>LALA'S<br>BDAY</h1>
       <p class="note">Ouvre bien ce lien dans <b>Safari</b>, pas dans Instagram ni dans Chrome.</p>
       <p>Avant de commencer, installe le jeu sur ton écran d'accueil :</p>
       <ol>
@@ -44,7 +45,7 @@
   <section id="titre" class="ecran">
     <div class="titre-haut">
       <p class="episode">Épisode 2</p>
-      <h1>LES<br>CADEAUX<br>DE LALA</h1>
+      <h1>LALA'S<br>BDAY</h1>
     </div>
     <div class="titre-bas">
       <button class="btn-px" id="b-start">Commencer</button>
@@ -156,6 +157,7 @@
           <p class="i-gros">tu es invitée</p>
           <div class="filet"></div>
           <p class="i-quoi">La La Land en ciné-concert</p>
+          <div class="places"><canvas width="84" height="31" aria-hidden="true"></canvas><p class="pl-gros"><b></b><span></span></p><p class="pl-ok"></p></div>
           <p class="i-qui">Orchestre dirigé par Justin Hurwitz</p>
           <p class="i-date">Vendredi 29 octobre 2027</p>
           <p class="i-ou">20h30, Le Grand Rex, Paris</p>
@@ -184,13 +186,14 @@
       </article>
       <button id="reecrire" class="lien">Réécrire la page</button>
       <section id="voeu">
-        <h3>Et pour les bougies ?</h3>
-        <p>À Pingxi, à Taïwan, on écrit un vœu sur une lanterne et on la laisse partir. Le tien reste entre elle et toi.</p>
-        <div class="lanterne"><textarea id="v-txt" maxlength="70" rows="3" placeholder="Ton vœu" aria-label="Ton vœu"></textarea></div>
-        <button id="b-lacher">Lâcher la lanterne</button>
+        <h3></h3>
+        <p></p>
+        <div class="lanterne"><textarea id="v-txt" maxlength="70" rows="3" aria-label="Ton vœu"></textarea></div>
+        <button id="b-lacher"></button>
       </section>
     </section>
 
+    <button id="b-voeu"></button>
     <p id="patience" aria-live="polite"></p>
     <nav id="onglets" aria-label="Cadeaux">
       <button data-o="1"><canvas width="16" height="16"></canvas><span></span></button>
@@ -199,10 +202,23 @@
     </nav>
   </main>
 
+  <!-- OUVERTURE DU CADEAU -->
+  <section id="ouv" aria-hidden="true" inert>
+    <canvas id="ouv-fond" aria-hidden="true"></canvas>
+    <div class="ouv-in">
+      <div class="ouv-cartes" aria-hidden="true"><i class="carte"><canvas width="16" height="16"></canvas></i><i class="carte"><canvas width="16" height="16"></canvas></i><i class="carte"><canvas width="16" height="16"></canvas></i></div>
+      <h2></h2>
+      <div class="ouv-l"></div>
+      <button id="ouv-go"></button>
+    </div>
+    <button id="ouv-boite" aria-label="Ouvrir le cadeau"><canvas class="couv" width="44" height="22"></canvas><canvas class="corps" width="44" height="28"></canvas></button>
+    <p class="ouv-aide"></p>
+  </section>
+
   <!-- FINAL LANTERNE -->
   <section id="final" class="ecran">
     <div class="lanterne vole"><span></span></div>
-    <p class="final-txt">Bon anniversaire,<br>Lala</p>
+    <p class="final-txt"></p>
     <button class="lien-px" id="b-retour">Revenir aux cadeaux</button>
   </section>
 
@@ -211,9 +227,9 @@
   <button id="son" aria-label="Couper le son"><canvas width="12" height="12"></canvas></button>
   <div id="noir"></div>
 </div>
-<script src="contenu.js"></script>
-<script src="son.js"></script>
-<script src="pixels.js"></script>
-<script src="app.js"></script>
+<script src="contenu.js?v=f7167f7c"></script>
+<script src="son.js?v=f7167f7c"></script>
+<script src="pixels.js?v=f7167f7c"></script>
+<script src="app.js?v=f7167f7c"></script>
 </body>
 </html>

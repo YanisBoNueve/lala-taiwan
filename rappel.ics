@@ -1,14 +1,14 @@
 BEGIN:VCALENDAR
 VERSION:2.0
-PRODID:-//Les cadeaux de Lala//FR
-X-WR-CALNAME:Les cadeaux de Lala
+PRODID:-//Lala's bday//FR
+X-WR-CALNAME:Lala's bday
 BEGIN:VEVENT
 UID:casier-09-2027@lala
 DTSTAMP:20261230T000000Z
 DTSTART:20270109T090000Z
 DTEND:20270109T093000Z
 SUMMARY:Casier 09 : le lieu est dévoilé
-DESCRIPTION:Ouvre Les cadeaux de Lala\, onglet 9 janvier.
+DESCRIPTION:Ouvre Lala's bday\, onglet 9 janvier.
 URL:https://yanisbonueve.github.io/lala-taiwan/
 BEGIN:VALARM
 ACTION:DISPLAY

@@ -69,17 +69,20 @@
     pause(p) { if (ac) (p ? ac.suspend() : ac.resume()).catch(() => {}); },
   };
   // ---------- Morceaux de l'enveloppe et du poème ----------
-  // Fichiers audio de l'app, lus en boucle à partir de « debut ». Si un fichier manque, la musique d'ambiance prend le relais.
+  // Morceaux verrouillés, lus en boucle à partir de « debut » avec la clé du lien privé. Sans clé : morceaux de secours. Si tout manque, la musique d'ambiance prend le relais.
   const pistes = {};
   S.prepare = (nom, conf) => {
     if (pistes[nom] || !ac) return; const p = pistes[nom] = { conf, veut: false, joue: false, gain: null, src: null };
-    p.tampon = fetch(conf.fichier).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => new Promise((ok, non) => ac.decodeAudioData(b, ok, non)));
+    const prend = (f) => fetch(f).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }), decode = (b) => new Promise((ok, non) => ac.decodeAudioData(b, ok, non));
+    const ouvre = async (b) => crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, await crypto.subtle.importKey('raw', new Uint8Array(S.cle.match(/../g).map((x) => parseInt(x, 16))), 'AES-GCM', false, ['decrypt']), b.slice(12));
+    const secours = () => { p.debut = 0; return prend(conf.secours).then(decode); }; p.debut = conf.debut || 0;
+    p.tampon = S.cle ? prend(conf.fichier).then(ouvre).then(decode).catch(secours) : secours();
     p.tampon.catch(() => { delete pistes[nom]; if (p.veut) S.volume(0.32, 1.5); });
   };
   S.piste = (nom) => {
     const p = pistes[nom]; for (const k in pistes) if (k !== nom) S.stopPiste(k, 0.4); if (!p) { S.volume(0.32, 1.5); return; } if (p.veut) return; p.veut = true;
     p.tampon.then((b) => {
-      if (!p.veut || p.src) return; const s = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime, d = p.conf.debut || 0;
+      if (!p.veut || p.src) return; const s = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime, d = p.debut;
       s.buffer = b; s.loop = true; s.loopStart = d; s.loopEnd = b.duration; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.9, t + 0.4); s.connect(g); g.connect(master); s.start(0, d); p.src = s; p.gain = g; p.joue = true;
     }).catch(() => {});
   };
@@ -88,7 +91,7 @@
     const t = ac.currentTime, g = p.gain.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0.0001, t + s); p.src.stop(t + s + 0.05); p.src = null;
   };
   S.silence = (s = 2) => { for (const k in pistes) S.stopPiste(k, s); return S.coupe(s); };
-  S.etatPistes = () => Object.fromEntries(Object.entries(pistes).map(([k, p]) => [k, { veut: p.veut, joue: p.joue, gain: p.gain && p.gain.gain.value, duree: p.src && p.src.buffer.duration }]));
+  S.etatPistes = () => Object.fromEntries(Object.entries(pistes).map(([k, p]) => [k, { secours: p.debut === 0, veut: p.veut, joue: p.joue, gain: p.gain && p.gain.gain.value, duree: p.src && p.src.buffer.duration }]));
 
   const fx = {
     ronron: (t) => { for (let i = 0; i < 13; i++) bruit(t + i * 0.04, 0.036, i % 2 ? 0.5 : 0.3, 150, 1.1, 'lowpass'); },
@@ -112,3 +115,4 @@
   document.addEventListener('visibilitychange', () => S.pause(document.hidden));
   window.SON = S;
 })();
+(window.LOTS = window.LOTS || {}).son = 'f7167f7c'; // numéro de version, rempli par versions.py

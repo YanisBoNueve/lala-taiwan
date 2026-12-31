@@ -1,14 +1,22 @@
 // Enchaînement : INSTALL → TITRE → RUE (+ CHAT) → CHAMBRE → TÉLÉPHONE → APPLI (3 onglets) → POÈME → LANTERNE
 (() => {
+  // Tous les fichiers doivent venir de la même version. Sinon (vieille copie gardée par le téléphone), on les reprend et on recharge.
+  const LOT = 'f7167f7c', lots = { ...window.LOTS, page: document.documentElement.dataset.lot, style: getComputedStyle(document.documentElement).getPropertyValue('--lot').replace(/["'\s]/g, '') };
+  if (['contenu', 'son', 'pixels', 'page', 'style'].some((k) => lots[k] !== LOT)) {
+    let n = 9; try { n = +(sessionStorage.getItem('lala3-essais') || 0); sessionStorage.setItem('lala3-essais', n + 1); } catch (_) {}
+    if (n < 3) { const f = [location.pathname, ...['style.css', 'contenu.js', 'son.js', 'pixels.js', 'app.js'].flatMap((x) => [x, x + '?v=' + LOT])]; Promise.allSettled(f.map((u) => fetch(u, { cache: 'reload' }))).then(() => location.reload()); return; }
+  } else { try { sessionStorage.removeItem('lala3-essais'); } catch (_) {} }
   const T = window.CONTENU, P = window.PIX, S = window.SON;
   const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)];
-  const stage = $('#stage'), jeu = $('#jeu'), ctx = jeu.getContext('2d');
+  const stage = $('#stage'), jeu = $('#jeu'), ctx = jeu.getContext('2d', { willReadFrequently: true });
   const attend = (ms) => new Promise((r) => setTimeout(r, ms));
   const doux = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const memo = { lit(k) { try { return localStorage.getItem('lala3-' + k); } catch (_) { return null; } }, ecrit(k, v) { try { localStorage.setItem('lala3-' + k, v); } catch (_) {} } };
   // Remise à zéro : une fois pour cette version, ou à la demande avec « ?zero » à la fin du lien.
   const raz = /[?&]zero\b/.test(location.search);
-  if (raz || memo.lit('version') !== '4') { try { Object.keys(localStorage).filter((k) => k.startsWith('lala3-')).forEach((k) => localStorage.removeItem(k)); } catch (_) {} memo.ecrit('version', '4'); if (raz) history.replaceState(null, '', location.pathname); }
+  if (raz || memo.lit('version') !== '7') { try { Object.keys(localStorage).filter((k) => k.startsWith('lala3-') && k !== 'lala3-cle').forEach((k) => localStorage.removeItem(k)); } catch (_) {} memo.ecrit('version', '7'); if (raz) history.replaceState(null, '', location.pathname + location.hash); }
+  // Clé des musiques : dans le lien privé (#m=...), puis gardée sur le téléphone.
+  const cle = (/[#&]m=([0-9a-f]{32})\b/.exec(location.hash) || [])[1]; if (cle) memo.ecrit('cle', cle); S.cle = cle || memo.lit('cle');
   let tour = 0; const jamais = new Promise(() => {}), tient = (ms) => { const t = tour; return attend(ms).then(() => t === tour ? undefined : jamais); };
   const PX = 3, fr = (t) => t.replace(/ ([?!:%»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
   let scene = null, nom = '', temps = 0, dernier = 0, W = 130, H = 280;
@@ -24,7 +32,7 @@
   function boucle(ms) {
     const dt = Math.min(0.05, (ms - dernier) / 1000 || 0); dernier = ms; temps += dt;
     if (scene) { if (scene.maj) scene.maj(dt); scene.draw(ctx, temps); }
-    if (nom === 'rue') suitRue(); if (nom === 'appli') toilesAppli(dt);
+    if (nom === 'rue') suitRue(); if (nom === 'appli') toilesAppli(dt); if (nom === 'ouvre' && ox) P.OUVRE.draw(ox, temps, dt);
     requestAnimationFrame(boucle);
   }
   const noir = $('#noir');
@@ -54,19 +62,20 @@
   // Vraie température à Taïwan ; si elle est introuvable, on n'affiche rien plutôt qu'un chiffre inventé.
   let temp = null;
   fetch('https://api.open-meteo.com/v1/forecast?latitude=25.03&longitude=121.56&current=temperature_2m').then((r) => r.json()).then((j) => { if (Number.isFinite(j.current.temperature_2m)) temp = Math.round(j.current.temperature_2m); }).catch(() => {});
-  const PENSEES = [[286, () => T.pensees.anniversaire]];
+  const PENSEES = [[270, () => T.pensees.anniversaire]];
   let pens = -1, pensFin = 0, parle = false, vuChat = false, finRue = false, immobile = 0;
   function debutRue() { Object.assign(R, { x: 24, cam: 0, the: false, bloque: false, marche: false, auto: false, dist: 0 }); pens = -1; pensFin = 0; parle = vuChat = finRue = false; immobile = 0; doigt = touche; relache = 0; jeu.style.transition = ''; $('#notif').classList.remove('la', 'appel'); $('.tel-aide').classList.remove('vu'); $('#tel').classList.remove('vibre'); }
+  function pense(m, ms) { const p = $('#pensee'); p.textContent = fr(m); p.classList.add('vu'); pensFin = performance.now() + ms; }
   function suitRue() {
     const now = performance.now(); R.marche = (doigt || now < relache || R.auto) && !R.bloque;
     if (R.marche) immobile = now; else if (!R.bloque && now - immobile > 2500 && immobile) { $('#indic').classList.add('vu'); }
     const p = $('#pensee'), i = PENSEES.findIndex(([x], k) => k > pens && R.x >= x && R.x < x + 40);
-    if (i >= 0) { pens = i; const m = PENSEES[i][1](); if (m) { p.textContent = fr(m); p.classList.add('vu'); pensFin = now + 3000; } }
+    if (i >= 0) { pens = i; pense(PENSEES[i][1](), 2500); }
     if (now > pensFin) p.classList.remove('vu');
     const sol = P.solRue(), l = p.offsetWidth / 2 + 12, x = (R.x + 8 - R.cam) * PX;
     p.style.left = Math.max(l, Math.min(stage.clientWidth - l, x)) + 'px'; p.style.top = (sol - 28) * PX + 'px';
     if (!parle && R.x >= R.STOP) { parle = true; R.bloque = true; p.classList.remove('vu'); vendeuse(); }
-    if (!vuChat && R.x >= R.CHAT) { vuChat = true; R.bloque = true; p.classList.remove('vu'); rencontre(); }
+    if (!vuChat && R.x >= R.CHAT) { vuChat = true; R.bloque = true; $('#indic').classList.remove('vu'); rencontre(); }
     if (!finRue && R.x >= R.PORTE) { finRue = true; R.bloque = true; tient(700).then(chambre); }
   }
   const dia = $('#dialogue'), dt = dia.querySelector('.txt'), dc = dia.querySelector('.choix');
@@ -91,7 +100,9 @@
   // ---------- Le chat, en gros plan ----------
   const K = P.CHAT, chatDit = $('#chat-dit'); let envies = [], frotte = 0, joie = 0, dernierPt = null, sonR = 0, ditFin = 0;
   async function rencontre() {
-    S.miaou(); dia.querySelector('.qui').textContent = 'Le chat'; dia.classList.add('vu');
+    // Elle finit d'abord sa pensée, puis un petit silence, et seulement après elle voit le chat.
+    await tient(Math.max(0, pensFin - performance.now()) + 1100); S.miaou(); await tient(500); pense(T.pensees.chat, 2400); await tient(2700);
+    dia.querySelector('.qui').textContent = 'Le chat'; dia.classList.add('vu');
     const c = await choisit([{ label: T.chat.caresser, k: 1 }, { label: T.chat.continuer, k: 0 }]); dia.classList.remove('vu');
     if (!c.k) { R.bloque = false; immobile = 0; return; }
     envies = ['front', 'oreilleG', 'oreilleD', 'joueG', 'joueD', 'menton'].sort(() => Math.random() - 0.5).slice(0, 3); joie = frotte = 0; K.comble = false; K.main = null; K.coeurs = []; K.cible = envies[0]; $('#b-chat').textContent = T.chat.quitter; jauge(); envie();
@@ -130,7 +141,34 @@
     nom = 'tel'; stage.dataset.scene = 'tel'; $('#tel').setAttribute('aria-hidden', 'false'); await tient(1300);
     $('#notif').classList.add('la'); $('#tel').classList.add('vibre'); S.vibre(); S.notif(); await tient(1300); $('#notif').classList.add('appel'); $('.tel-aide').classList.add('vu');
   }
-  $('#notif').onclick = () => { if (!$('#notif').classList.contains('la') || nom !== 'tel') return; S.debloquer(); S.clic(); entreAppli($('#notif').getBoundingClientRect()); };
+  $('#notif').onclick = () => { if (!$('#notif').classList.contains('la') || nom !== 'tel') return; S.debloquer(); S.clic(); const r = $('#notif').getBoundingClientRect(), t = tour; ouverture(r).catch(() => { if (t !== tour) return; fermeOuv(); if (!appli.classList.contains('ouverte')) entreAppli(r); }); }; // quoi qu'il arrive, la notification mène aux cadeaux
+
+  // ---------- Ouverture du cadeau : une boîte, trois cartes mystère qui deviennent les trois onglets ----------
+  const ouv = $('#ouv'), of = $('#ouv-fond'), boite = $('#ouv-boite'), cartes = $$('.carte'); let ox = null, ouvreBoite = null, ouvreAppli = null;
+  const joue = (el, k, o) => { const a = el.animate(k, { fill: 'both', ...o, duration: doux ? 1 : o.duration, delay: doux ? 0 : o.delay || 0 }); return a.finished.catch(() => {}); };
+  function fermeOuv() { ouv.className = ''; ouv.style.clipPath = ''; ouv.inert = true; ouv.setAttribute('aria-hidden', 'true'); for (const a of ouv.getAnimations({ subtree: true })) a.cancel(); ouvreBoite = ouvreAppli = null; }
+  async function ouverture(r) {
+    const o = T.ouverture, s = stage.getBoundingClientRect(), moi = tour; fermeOuv(); S.prepare('enveloppe', T.musiques.enveloppe); S.prepare('poeme', T.musiques.poeme);
+    of.width = Math.ceil(s.width / PX); of.height = Math.ceil(s.height / PX); ox = of.getContext('2d'); P.OUVRE.init(of.width, of.height); P.boite(boite.querySelector('.couv'), true); P.boite(boite.querySelector('.corps'), false); cartes.forEach((c) => P.icone(c.firstChild, 0, '#2a1405'));
+    ouv.querySelector('h2').textContent = fr(o.titre); ouv.querySelector('.ouv-l').innerHTML = ''; o.lignes.forEach((l) => { const p = document.createElement('p'); p.textContent = fr(l); ouv.querySelector('.ouv-l').append(p); }); $('#ouv-go').textContent = fr(o.bouton); $('.ouv-aide').textContent = fr(o.aide);
+    ouv.inert = false; ouv.setAttribute('aria-hidden', 'false'); ouv.style.clipPath = `inset(${r.top - s.top}px ${s.right - r.right}px ${s.bottom - r.bottom}px ${r.left - s.left}px round 24px)`; ouv.classList.add('la'); ouv.getBoundingClientRect(); nom = 'ouvre'; ouv.classList.add('grand'); ouv.style.clipPath = '';
+    S.volume(0.12, 0.8); joue(boite, [{ transform: 'translateY(-90vh)', easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: 'none', offset: 0.55, easing: 'ease-out' }, { transform: 'translateY(-34px) rotate(-3deg)', offset: 0.72, easing: 'ease-in' }, { transform: 'none', offset: 0.86, easing: 'ease-out' }, { transform: 'translateY(-7px)', offset: 0.93, easing: 'ease-in' }, { transform: 'none' }], { duration: 1150, delay: 350 });
+    await tient(700); stage.dataset.scene = 'ouvre'; scene = null; await tient(doux ? 0 : 290); S.toc(); await tient(500);
+    const tape = new Promise((ok) => { ouvreBoite = ok; }); ouv.classList.add('pret'); { const t = tour; await tape; if (t !== tour) return; } ouvreBoite = null; ouv.classList.remove('pret');
+    // la boîte tremble, le couvercle saute, trois cartes en sortent
+    S.vibre(); await joue(boite, [0, -5, 5, -7, 7, -4, 4, 0].map((x) => ({ transform: `translateX(${x}px) rotate(${x * 0.5}deg)` })), { duration: 620 }); if (moi !== tour) return;
+    S.bravo(); P.OUVRE.eclate(); joue(boite.querySelector('.couv'), [{ transform: 'none', opacity: 1 }, { transform: 'translate(70px,-240px) rotate(150deg)', opacity: 1, offset: 0.6 }, { transform: 'translate(120px,-120px) rotate(260deg)', opacity: 0 }], { duration: 900, easing: 'ease-out' });
+    ouv.classList.add('ouverte'); const b = boite.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height * 0.45;
+    cartes.forEach((c, i) => { const q = c.getBoundingClientRect(), dx = bx - q.left - q.width / 2, dy = by - q.top - q.height / 2; joue(c, [{ transform: `translate(${dx}px,${dy}px) scale(.1) rotate(${(i - 1) * -200}deg)`, opacity: 0 }, { opacity: 1, offset: 0.15 }, { transform: `translate(${dx * 0.3}px,-46px) scale(1.12) rotate(${(i - 1) * 14}deg)`, offset: 0.65, easing: 'ease-in-out' }, { transform: 'none', opacity: 1 }], { duration: 1000, delay: 120 + i * 230, easing: 'cubic-bezier(.2,.7,.4,1)' }); });
+    joue(boite, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(60px) scale(.7)', opacity: 0 }], { duration: 600, delay: 700, easing: 'ease-in' });
+    for (let i = 0; i < 3; i++) { await tient(i ? 230 : 300); S.papier(); } await tient(650);
+    ouv.classList.add('texte'); S.clic(); await tient(900); const go = new Promise((ok) => { ouvreAppli = ok; }); ouv.classList.add('go'); { const t = tour; await go; if (t !== tour) return; } ouvreAppli = null;
+    // les cartes rejoignent la barre d'onglets, l'appli apparaît dessous
+    entreAppli(s); ouv.classList.add('part'); S.papier();
+    await Promise.all(cartes.map((c, i) => { const q = c.getBoundingClientRect(), z = bouton(i + 1).querySelector('canvas').getBoundingClientRect(); return joue(c, [{ transform: 'none', opacity: 1 }, { transform: `translate(${z.left + z.width / 2 - q.left - q.width / 2}px,${z.top + z.height / 2 - q.top - q.height / 2}px) scale(.42)`, opacity: 1, offset: 0.85 }, { transform: `translate(${z.left + z.width / 2 - q.left - q.width / 2}px,${z.top + z.height / 2 - q.top - q.height / 2}px) scale(.42)`, opacity: 0 }], { duration: 760, delay: i * 90, easing: 'cubic-bezier(.5,0,.2,1)' }); }));
+    if (moi !== tour) return; S.notif(); bouton(1).classList.add('devoile'); fermeOuv();
+  }
+  boite.onclick = () => { if (ouvreBoite) ouvreBoite(); }; $('#ouv-go').onclick = () => { if (ouvreAppli) { S.clic(); ouvreAppli(); } };
 
   // ---------- Appli ----------
   const appli = $('#appli');
@@ -189,7 +227,7 @@
   litTextes().then((t) => { textes = t; });
   document.addEventListener('visibilitychange', async () => { if (document.hidden) return; if (pret) majDates(); const t = await litTextes(); if (t && textes && t !== textes && (nom === 'titre' || nom === 'install' || (nom === 'appli' && courant === 1))) location.reload(); });
   function prepareAppli() {
-    if (pret) return; pret = true; $('.dos-aff b').innerHTML = ''; T.invitation.sousTitre.forEach((l) => { const s = document.createElement('span'); s.textContent = fr(l); $('.dos-aff b').append(s); }); P.icone($('#seuil canvas'), 3, '#ffcf6b');
+    if (pret) return; pret = true; $('.dos-aff b').innerHTML = ''; T.invitation.sousTitre.forEach((l) => { const s = document.createElement('span'); s.textContent = fr(l); $('.dos-aff b').append(s); }); P.icone($('#seuil canvas'), 3, '#ffcf6b'); $('.pl-gros b').textContent = T.invitation.places[0]; $('.pl-gros span').textContent = T.invitation.places[1]; $('.pl-ok').textContent = fr(T.invitation.placesOk);
     const w = Math.ceil(stage.clientWidth / PX); cc.width = w; cc.height = 118; cx = cc.getContext('2d'); cx.imageSmoothingEnabled = false;
     majDates(); $('#non').textContent = T.invitation.reflechir[0];
     if (memo.lit('casier')) { T.casier.indices.forEach(indice); cas.coups = 3; finCasier(false); }
@@ -199,7 +237,7 @@
   }
   // Rappel : Google Agenda sur Android, fichier de calendrier sur iPhone et ordinateur.
   const rappel = $('#b-rappel');
-  if (/Android/i.test(navigator.userAgent)) { rappel.href = 'https://calendar.google.com/calendar/render?action=TEMPLATE&dates=20270109T090000Z/20270109T093000Z&text=' + encodeURIComponent('Casier 09 : le lieu est dévoilé') + '&details=' + encodeURIComponent("Ouvre Les cadeaux de Lala, onglet 9 janvier.\n" + location.href.split(/[?#]/)[0]); rappel.target = '_blank'; rappel.rel = 'noopener'; }
+  if (/Android/i.test(navigator.userAgent)) { rappel.href = 'https://calendar.google.com/calendar/render?action=TEMPLATE&dates=20270109T090000Z/20270109T093000Z&text=' + encodeURIComponent('Casier 09 : le lieu est dévoilé') + '&details=' + encodeURIComponent("Ouvre Lala's bday, onglet 9 janvier.\n" + location.href.split(/[?#]/)[0]); rappel.target = '_blank'; rappel.rel = 'noopener'; }
   function indice(txt) { const p = document.createElement('p'); p.className = 'indice'; p.textContent = fr(txt); $('#indices').append(p); }
   function finCasier(anime) { $('#c-aide').textContent = cas.ouvert ? 'Le casier est ouvert' : 'Fermé jusqu\'au 9 janvier'; const b = $('#bon'); b.classList.add('la'); if (!anime) majDates(); else { impression = true; attend(1500).then(() => { impression = false; majDates(); }); b.classList.add('imprime'); S.imprime(); $('#p1').scrollTo({ top: b.offsetTop - 130, behavior: 'smooth' }); } }
   $('#casier').onclick = async () => {
@@ -209,7 +247,9 @@
   };
 
   const af = $('#affiche'), ac = af.querySelector('canvas'); let ax = null;
+  const sa = $('.places canvas'), sax = sa.getContext('2d');
   function toilesAppli(dt) {
+    if (courant === 2) P.salle(sax, temps);
     if (courant === 1 && cx) { cas.secousse = Math.max(0, cas.secousse - dt * 3); P.casier(cx, cc.width, cc.height, temps, cas); }
     if (courant === 2 && af.classList.contains('dos')) { if (!ax) { ac.width = Math.round(af.clientWidth / PX); ac.height = Math.round(af.clientHeight / PX); ax = ac.getContext('2d'); ax.imageSmoothingEnabled = false; } P.danse(ax, ac.width, ac.height, temps); }
   }
@@ -260,7 +300,8 @@
   const image = () => new Promise((r) => requestAnimationFrame(r));
   async function ecrire() {
     const moi = ++session; vite = false; appli.classList.remove('fini'); mots.forEach((m) => montre(m.s, 0)); p3.scrollTo({ top: 0 });
-    try { await Promise.all([document.fonts.load('700 30px Tangerine', 'é'), document.fonts.load('700 60px UnifrakturCook', 'T')]); } catch (_) {}
+    // Jamais d'attente sans limite : sur iPhone, ouvrir le rappel calendrier bloque les chargements de police suivants.
+    try { await Promise.race([Promise.all([document.fonts.load('700 30px Tangerine', 'é'), document.fonts.load('700 60px UnifrakturCook', 'T')]), attend(1200)]); } catch (_) {}
     ajuste(); if (moi !== session) return;
     if (doux) { mots.forEach((m) => montre(m.s, 1)); return fini(); }
     plume.style.opacity = 1; const papier = $('#papier');
@@ -295,7 +336,7 @@
   P.icone($('#maison canvas'), 'maison', '#ffe9b0'); P.icone($('#retour canvas'), 'retour', '#ffe9b0');
   $('#maison').onclick = async () => {
     if (quitte) return; quitte = true; S.debloquer(); S.clic(); const tel = nom === 'tel'; tour++; session++; visite++; nom = ''; clearInterval(frappe); suite = null; doigt = false; relache = 0; S.stopPiste('poeme', 1.2); S.stopPiste('enveloppe', 1.2);
-    noir.classList.remove('off'); await attend(480); finPlein(); rentre(); dia.classList.remove('vu'); $('#lieu').classList.remove('vu'); $('#tel').setAttribute('aria-hidden', 'true'); appli.classList.remove('ouverte', 'seuil-la'); appli.style.visibility = ''; appli.inert = true; courant = 1; mesure();
+    noir.classList.remove('off'); await attend(480); fermeOuv(); finPlein(); rentre(); dia.classList.remove('vu'); $('#lieu').classList.remove('vu'); $('#tel').setAttribute('aria-hidden', 'true'); appli.classList.remove('ouverte', 'seuil-la'); appli.style.visibility = ''; appli.inert = true; courant = 1; mesure();
     $('#b-direct').hidden = !memo.lit('vu'); await vers('titre', P.TITRE, false); await attend(tel ? 720 : 60); noir.classList.add('off'); S.volume(0.5, 2.5); quitte = false;
   };
   // Bouton retour, pendant le film et le poème : retour à la page aux trois onglets.
@@ -307,8 +348,12 @@
   $('#reecrire').onclick = (e) => { e.stopPropagation(); S.papier(); ecrire(); };
 
   // ---------- Lanterne ----------
-  $('#b-lacher').onclick = async () => { const v = $('#v-txt'); v.blur(); $('.vole span').textContent = v.value.trim(); mesure(); scene = P.CIEL; P.CIEL.t0 = temps; P.CIEL.init(); nom = 'final'; stage.dataset.scene = 'final'; S.stopPiste('poeme', 2.5); S.volume(0.5, 3); S.vent(); };
-  $('#b-retour').onclick = () => { S.clic(); scene = null; nom = 'appli'; stage.dataset.scene = 'appli'; S.volume(0.32, 1); };
+  const LAN = T.lanterne, vt = $('#v-txt'), bl = $('#b-lacher'), bv = $('#b-voeu'); $('#voeu h3').textContent = fr(LAN.titre); $('#voeu p').textContent = fr(LAN.texte); vt.placeholder = LAN.champ; bl.textContent = fr(LAN.bouton); bv.textContent = fr(LAN.invite); LAN.fin.forEach((l, i) => { if (i) $('.final-txt').append(document.createElement('br')); $('.final-txt').append(fr(l)); });
+  bv.onclick = () => { S.clic(); $('#voeu').scrollIntoView({ block: 'center', behavior: doux ? 'auto' : 'smooth' }); };
+  new IntersectionObserver((e) => bv.classList.toggle('la', !e[e.length - 1].isIntersecting), { root: p3, threshold: 0.35 }).observe($('#voeu'));
+  let rappelV = 0; vt.oninput = () => { clearTimeout(rappelV); bl.textContent = fr(LAN.bouton); };
+  bl.onclick = async () => { const v = vt; if (!v.value.trim()) { S.clic(); bl.textContent = fr(LAN.vide); clearTimeout(rappelV); rappelV = setTimeout(() => { bl.textContent = fr(LAN.bouton); }, 2600); v.focus(); return; } v.blur(); $('.vole span').textContent = v.value.trim(); mesure(); scene = P.CIEL; P.CIEL.t0 = temps; P.CIEL.init(); nom = 'final'; stage.dataset.scene = 'final'; S.piste('poeme'); S.vent(); };
+  $('#b-retour').onclick = () => { S.clic(); scene = null; nom = 'appli'; stage.dataset.scene = 'appli'; S.piste('poeme'); };
 
   // ---------- Son ----------
   let muet = false; const bs = $('#son'), majSon = () => { P.icone(bs.querySelector('canvas'), muet ? 'muet' : 'son', '#ffffff'); bs.setAttribute('aria-label', muet ? 'Remettre le son' : 'Couper le son'); };
@@ -320,7 +365,7 @@
   document.addEventListener('click', () => S.reveille());
   addEventListener('resize', () => { if (document.activeElement !== $('#v-txt')) mesure(); });
   (async () => {
-    try { await Promise.race([Promise.all([document.fonts.load('8px "Press Start 2P"', 'A'), document.fonts.load('26px Caveat', 'A'), document.fonts.load('700 30px Tangerine', 'A')]), attend(3500)]); } catch (_) {}
+    try { await Promise.race([Promise.all([document.fonts.load('8px "Press Start 2P"', 'A'), document.fonts.load('26px Caveat', 'A'), document.fonts.load('700 30px Tangerine', 'A'), document.fonts.load('700 60px UnifrakturCook', 'T'), document.fonts.load('26px "Josefin Sans"', 'A'), document.fonts.load('26px "Poiret One"', 'A')]), attend(3500)]); } catch (_) {}
     mesure(); majSon(); if (memo.lit('vu')) $('#b-direct').hidden = false;
     const inst = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
     requestAnimationFrame(boucle); await vers(inst ? 'titre' : 'install', P.TITRE);

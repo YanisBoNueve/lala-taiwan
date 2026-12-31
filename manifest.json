@@ -1,6 +1,6 @@
 {
-  "name": "Les cadeaux de Lala",
-  "short_name": "Les cadeaux de Lala",
+  "name": "Lala's bday",
+  "short_name": "Lala's bday",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

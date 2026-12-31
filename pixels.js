@@ -173,6 +173,8 @@
     return { s, v };
   }
   const VEND = ["...WWWWWW...", "..WWWWWWWW..", "..DDDDDDDD..", "..DSSSSSSD..", "..SSESSESS..", "..SSESSESS..", "..SMSSSSMS..", "...SSLLSS...", "....SSSS....", "..GGWWWWGG..", ".GGGWWWWGGG.", ".SGGWWWWGGS.", ".S.GWWWWG.S."], VP = { ...LP, D: '#1d1622', W: '#ffffff', G: '#2f9e8a' };
+  // Copie unique de l'image avant de dessiner les reflets : Safari recopiait toute l'image à chaque ligne.
+  let mir = null; const miroir = (src, h) => { if (!mir || mir[0].width !== W || mir[0].height !== h) mir = toile(W, h); mir[1].drawImage(src, 0, 0, W, h, 0, 0, W, h); return mir[0]; };
   Object.assign(RUE, {
     init() { bakes.rue = bakes.rue || bakeRue(); bakes.fr = bakeFondRue(); },
     maj(dt) {
@@ -196,7 +198,7 @@
       // trottoir puis bitume mouillé avec reflets
       R(c, 0, sol, W, 9, '#54496f'); R(c, 0, sol, W, 1, '#8478a3'); for (let x = -(cam % 14); x < W; x += 14) R(c, x, sol + 1, 1, 8, '#43395c'); R(c, 0, sol + 9, W, 2, '#2a2140');
       R(c, 0, sol + 11, W, H - sol, '#15102a');
-      c.globalAlpha = 0.42; for (let y = 0; y < H - sol - 11; y++) { const o = Math.round(Math.sin(y * 0.6 + t * 2.2) * (0.6 + y * 0.03)); c.drawImage(c.canvas, 0, Math.max(0, sol - 2 - Math.round(y * 1.9)), W, 1, o, sol + 11 + y, W, 1); } c.globalAlpha = 1;
+      c.globalAlpha = 0.42; const m = miroir(c.canvas, sol); for (let y = 0; y < H - sol - 11; y++) { const o = Math.round(Math.sin(y * 0.6 + t * 2.2) * (0.6 + y * 0.03)); c.drawImage(m, 0, Math.max(0, sol - 2 - Math.round(y * 1.9)), W, 1, o, sol + 11 + y, W, 1); } c.globalAlpha = 1;
       for (let x = -((cam * 1) % 40); x < W; x += 40) R(c, x, sol + 30, 18, 2, '#8a7fae');
       const f2 = RUE.marche && !RUE.bloque && RUE.x < RUE.PORTE ? [1, 0, 2, 0][((RUE.dist / 5.5) | 0) % 4] : 0;
       c.globalAlpha = 0.35; R(c, X(RUE.x) + 3, sol + 6, 11, 2, '#0d0a26'); c.globalAlpha = 1;
@@ -424,8 +426,36 @@
   function avatar(c) { R(c, 0, 0, 16, 16, '#ffcf6b'); sprite(c, EXA, { C: '#2a1a18', c: '#4a302a', S: '#dba077', s: '#b97a55', E: '#1d1330', L: '#a8504a', T: '#1f6a78' }, 0, 0); }
   function icone(cv, nom, col) { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); sprite(c, ICONES[nom], { C: col }, 0, 0); }
 
+  // ---------- Ouverture : fond qui s'illumine, boîte cadeau, salle de cinéma ----------
+  const OUVRE = { k: 0, t0: -1, bouts: [] };
+  Object.assign(OUVRE, {
+    init(w, h) { Object.assign(OUVRE, { w, h, k: 0, go: false, bouts: [], cx: w / 2, cy: h * 0.5 }); const a = OUVRE.ang = new Float32Array(w * h), d = OUVRE.dist = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const dx = x - OUVRE.cx, dy = y - OUVRE.cy; a[y * w + x] = Math.atan2(dy, dx); d[y * w + x] = Math.hypot(dx, dy); } OUVRE.img = null; },
+    eclate() { OUVRE.go = true; const r = Math.random; for (let i = 0; i < 70; i++) { const a = -Math.PI / 2 + (r() - 0.5) * 2.6, v = 50 + r() * 130; OUVRE.bouts.push({ x: OUVRE.cx, y: OUVRE.cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: ['#ffcf6b', '#ff7a5c', '#5fb3a6', '#ef5f95', '#fff3dc'][i % 5], s: 1 + (r() * 2 | 0), v: 1.6 + r() * 1.6 }); } },
+    draw(c, t, dt) {
+      const { w, h, ang, dist } = OUVRE; if (OUVRE.go) OUVRE.k = Math.min(1, OUVRE.k + dt * 1.5); const im = OUVRE.img || (OUVRE.img = c.createImageData(w, h)), p = new Uint32Array(im.data.buffer), rayon = OUVRE.k * Math.hypot(w, h) * 0.6, tr = t * 0.18, N = 14 / (Math.PI * 2);
+      const nuit = 0xff2e0f14, nuit2 = 0xff3a1520, r1 = 0xff5e2436, r2 = 0xff451828, bord = 0xff6bcfff; // ABGR
+      for (let i = 0; i < p.length; i++) { const d = dist[i], y = (i / w) | 0, x = i % w; if (d < rayon) { p[i] = rayon - d < 3 && OUVRE.k < 1 ? bord : (((ang[i] + tr) * N + 28) | 0) % 2 ? r1 : r2; } else p[i] = (x + y) % 2 && d < 58 + Math.sin(t * 2) * 5 ? nuit2 : nuit; }
+      c.putImageData(im, 0, 0); if (OUVRE.k < 1) { c.globalAlpha = 1 - OUVRE.k; etoiles(c, w, h * 0.9, t, 34); c.globalAlpha = 1; }
+      OUVRE.bouts = OUVRE.bouts.filter((b) => (b.v -= dt) > 0); for (const b of OUVRE.bouts) { b.vy += 150 * dt; b.x += b.vx * dt; b.y += b.vy * dt; R(c, b.x, b.y, b.s, b.s, b.c); }
+    },
+  });
+  function boite(cv, couvercle) {
+    const c = cv.getContext('2d'); c.clearRect(0, 0, 44, 28);
+    if (couvercle) { // nœud puis couvercle
+      sprite(c, ["..GGGGG......GGGGG..", ".GWGGGGG....GGGGGWG.", ".GWGGOOGG..GGOOGGWG.", ".GGGGOOOGGGGOOOGGGG.", ".GGGGGOOGWWGOOGGGGG.", "..GGGGGGGWGGGGGGGG..", "...GGGGGGGGGGGGGG...", "......OGGGGGGO......", ".......OOOOOO......."], { G: '#ffcf6b', O: '#c07f26', W: '#fff0c4' }, 12, 1);
+      R(c, 0, 10, 44, 12, '#e2574c'); R(c, 0, 10, 44, 2, '#ff8a78'); R(c, 0, 20, 44, 2, '#a8323a'); R(c, 40, 12, 4, 8, '#c5404a'); R(c, 18, 10, 8, 12, '#ffcf6b'); R(c, 18, 10, 2, 12, '#ffe6a8'); R(c, 24, 10, 2, 12, '#d9952f');
+    } else { R(c, 2, 0, 40, 28, '#d04a48'); R(c, 2, 0, 40, 3, '#8f2832'); R(c, 2, 3, 3, 25, '#e8685c'); R(c, 36, 3, 6, 25, '#b33a42'); R(c, 2, 26, 40, 2, '#8f2832'); R(c, 18, 0, 8, 28, '#ffcf6b'); R(c, 18, 0, 8, 3, '#b87a28'); R(c, 18, 3, 2, 25, '#ffe6a8'); R(c, 24, 3, 2, 25, '#d9952f'); for (const [x, y] of [[9, 8], [13, 17], [8, 22], [30, 7], [32, 16], [29, 22]]) R(c, x, y, 2, 2, '#ff9c8a'); }
+  }
+  // Petite salle vue de face : l'écran, les rangées, et deux fauteuils dorés bien au milieu.
+  function salle(c, t) {
+    c.clearRect(0, 0, 84, 31); const p = 0.5 + Math.sin(t * 2.4) * 0.5; R(c, 20, 0, 44, 3, '#fff3dc'); R(c, 20, 3, 44, 1, '#8a7fc0');
+    for (let y = 4; y < 20; y++) { const e = 4 + (20 - y) * 1.05; c.globalAlpha = 0.1 + p * 0.09; R(c, 42 - e, y, Math.round(e * 2), 1, '#ffcf6b'); } c.globalAlpha = 1;
+    for (let l = 0; l < 3; l++) for (let i = 0; i < 12; i++) { const x = 6 + i * 6, y = 10 + l * 7 - Math.round(Math.abs(i - 5.5) * 0.35), or = l === 1 && (i === 5 || i === 6); if (or) { c.globalAlpha = 0.35 + p * 0.4; R(c, x - 1, y - 1, 7, 7, '#ffcf6b'); c.globalAlpha = 1; } R(c, x, y, 5, 5, or ? '#ffd97f' : '#56449a'); R(c, x, y + 3, 5, 2, or ? '#fff3c4' : '#6d5ab8'); R(c, x, y, 5, 1, or ? '#fffbe6' : '#6d5ab8'); }
+  }
+
   window.PIX = {
-    TITRE, RUE, CH, CIEL, CHAT, ECRIT, casier, danse, avatar, icone, bakeTitre, solRue,
+    OUVRE, boite, salle, TITRE, RUE, CH, CIEL, CHAT, ECRIT, casier, danse, avatar, icone, bakeTitre, solRue,
     taille(w, h, hs) { W = w; H = h; HS = hs; },
   };
 })();
+(window.LOTS = window.LOTS || {}).pixels = 'f7167f7c'; // numéro de version, rempli par versions.py
