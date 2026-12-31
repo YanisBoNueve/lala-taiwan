@@ -1,7 +1,7 @@
 // Enchaînement : INSTALL → TITRE → RUE (+ CHAT) → CHAMBRE → TÉLÉPHONE → APPLI (3 onglets) → POÈME → LANTERNE
 (() => {
   // Tous les fichiers doivent venir de la même version. Sinon (vieille copie gardée par le téléphone), on les reprend et on recharge.
-  const LOT = 'f7167f7c', lots = { ...window.LOTS, page: document.documentElement.dataset.lot, style: getComputedStyle(document.documentElement).getPropertyValue('--lot').replace(/["'\s]/g, '') };
+  const LOT = '20f35e98', lots = { ...window.LOTS, page: document.documentElement.dataset.lot, style: getComputedStyle(document.documentElement).getPropertyValue('--lot').replace(/["'\s]/g, '') };
   if (['contenu', 'son', 'pixels', 'page', 'style'].some((k) => lots[k] !== LOT)) {
     let n = 9; try { n = +(sessionStorage.getItem('lala3-essais') || 0); sessionStorage.setItem('lala3-essais', n + 1); } catch (_) {}
     if (n < 3) { const f = [location.pathname, ...['style.css', 'contenu.js', 'son.js', 'pixels.js', 'app.js'].flatMap((x) => [x, x + '?v=' + LOT])]; Promise.allSettled(f.map((u) => fetch(u, { cache: 'reload' }))).then(() => location.reload()); return; }
@@ -14,9 +14,10 @@
   const memo = { lit(k) { try { return localStorage.getItem('lala3-' + k); } catch (_) { return null; } }, ecrit(k, v) { try { localStorage.setItem('lala3-' + k, v); } catch (_) {} } };
   // Remise à zéro : une fois pour cette version, ou à la demande avec « ?zero » à la fin du lien.
   const raz = /[?&]zero\b/.test(location.search);
-  if (raz || memo.lit('version') !== '7') { try { Object.keys(localStorage).filter((k) => k.startsWith('lala3-') && k !== 'lala3-cle').forEach((k) => localStorage.removeItem(k)); } catch (_) {} memo.ecrit('version', '7'); if (raz) history.replaceState(null, '', location.pathname + location.hash); }
-  // Clé des musiques : dans le lien privé (#m=...), puis gardée sur le téléphone.
-  const cle = (/[#&]m=([0-9a-f]{32})\b/.exec(location.hash) || [])[1]; if (cle) memo.ecrit('cle', cle); S.cle = cle || memo.lit('cle');
+  if (raz || memo.lit('version') !== '7') { try { Object.keys(localStorage).filter((k) => k.startsWith('lala3-') && k !== 'lala3-cle').forEach((k) => localStorage.removeItem(k)); } catch (_) {} memo.ecrit('version', '7'); if (raz) history.replaceState(null, '', location.pathname + location.search.replace(/[?&]zero\b/, '').replace(/^&/, '?') + location.hash); }
+  // Clé des musiques : dans le lien privé (#m=... ou ?m=...), puis gardée sur le téléphone.
+  const cle = (/[?#&]m=([0-9a-f]{32})\b/.exec(location.search + location.hash) || [])[1]; if (cle) memo.ecrit('cle', cle); S.cle = cle || memo.lit('cle');
+  addEventListener('hashchange', () => { if (/[#&]m=[0-9a-f]{32}\b/.test(location.hash)) location.reload(); }); // lien privé touché alors que la page est déjà ouverte
   let tour = 0; const jamais = new Promise(() => {}), tient = (ms) => { const t = tour; return attend(ms).then(() => t === tour ? undefined : jamais); };
   const PX = 3, fr = (t) => t.replace(/ ([?!:%»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
   let scene = null, nom = '', temps = 0, dernier = 0, W = 130, H = 280;

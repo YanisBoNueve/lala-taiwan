@@ -5,7 +5,7 @@
 @font-face { font-family: "Caveat"; font-weight: 500; font-display: swap; src: url(polices/caveat.woff2) format("woff2"); }
 @font-face { font-family: "Tangerine"; font-weight: 700; font-display: swap; src: url(polices/tangerine.woff2) format("woff2"); }
 @font-face { font-family: "UnifrakturCook"; font-weight: 700; font-display: swap; src: url(polices/unifraktur.woff2) format("woff2"); }
-:root { --lot: 'f7167f7c';
+:root { --lot: '20f35e98';
   --nuit: #140f2e; --encre: #241a45; --lampion: #ffcf6b; --corail: #ff7a5c; --creme: #fbf3e2;
   --px: "Press Start 2P", monospace; --deco: "Poiret One", "Josefin Sans", sans-serif; --corps: "Josefin Sans", "Avenir Next", sans-serif; --plume: "Tangerine", "Snell Roundhand", cursive; --main: "Caveat", "Bradley Hand", cursive;
   --haut: env(safe-area-inset-top, 0px); --bas: env(safe-area-inset-bottom, 0px);
@@ -21,6 +21,7 @@ canvas { image-rendering: pixelated; display: block; }
 #stage { position: fixed; inset: 0; overflow: hidden; overflow: clip; background: var(--nuit); }
 /* App installée sur iPhone : la hauteur « 100 % » oublie la barre d'état et laisse une bande vide en bas. */
 @media (display-mode: standalone) { html, body { height: 100vh; } #stage { bottom: auto; height: 100vh; } }
+html.installe, .installe body { height: 100vh; } .installe #stage { bottom: auto; height: 100vh; }
 @media (min-width: 520px) { #stage { inset: 0 auto 0 50%; width: min(430px, 100vw); margin-left: calc(min(430px, 100vw) / -2); } }
 #jeu { position: absolute; left: 0; top: 0; touch-action: none; transform-origin: 50% 62%; transition: transform .9s cubic-bezier(.6,0,.3,1); }
 .ecran { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .4s, visibility 0s .4s; }

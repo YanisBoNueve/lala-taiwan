@@ -115,4 +115,4 @@
   document.addEventListener('visibilitychange', () => S.pause(document.hidden));
   window.SON = S;
 })();
-(window.LOTS = window.LOTS || {}).son = 'f7167f7c'; // numéro de version, rempli par versions.py
+(window.LOTS = window.LOTS || {}).son = '20f35e98'; // numéro de version, rempli par versions.py

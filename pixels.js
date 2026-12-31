@@ -458,4 +458,4 @@
     taille(w, h, hs) { W = w; H = h; HS = hs; },
   };
 })();
-(window.LOTS = window.LOTS || {}).pixels = 'f7167f7c'; // numéro de version, rempli par versions.py
+(window.LOTS = window.LOTS || {}).pixels = '20f35e98'; // numéro de version, rempli par versions.py

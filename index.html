@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr" data-lot="f7167f7c">
+<html lang="fr" data-lot="20f35e98">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
@@ -13,11 +13,19 @@
   <meta property="og:title" content="Lala's bday" />
   <meta property="og:description" content="Épisode 2. Mets le son." />
   <title>Lala's bday</title>
-  <link rel="manifest" href="manifest.json" />
-  <script>if ('standalone' in navigator && /[#&]m=/.test(location.hash)) document.querySelector('[rel=manifest]').remove(); // iPhone : l'icône garde ainsi le lien privé en entier</script>
+  <script>
+    // Le manifeste impose l'adresse nue à l'icône, et iOS le lit dès qu'il voit la balise. Sur iPhone, avec le lien privé, on ne le met donc pas :
+    // l'icône garde l'adresse de la page, où la clé est remise sous une forme qu'iOS conserve (?m=...).
+    (() => {
+      if (navigator.standalone === true) document.documentElement.classList.add('installe'); // plein écran, avec ou sans manifeste
+      const k = /[?#&]m=([0-9a-f]{32})\b/.exec(location.search + location.hash);
+      if (k && 'standalone' in navigator) { if (location.search.indexOf(k[1]) < 0) history.replaceState(null, '', location.pathname + '?m=' + k[1]); return; }
+      const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.json'; document.head.append(l);
+    })();
+  </script>
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
   <link rel="icon" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="style.css?v=f7167f7c" />
+  <link rel="stylesheet" href="style.css?v=20f35e98" />
 </head>
 <body>
 <div id="stage" data-scene="chargement">
@@ -227,9 +235,9 @@
   <button id="son" aria-label="Couper le son"><canvas width="12" height="12"></canvas></button>
   <div id="noir"></div>
 </div>
-<script src="contenu.js?v=f7167f7c"></script>
-<script src="son.js?v=f7167f7c"></script>
-<script src="pixels.js?v=f7167f7c"></script>
-<script src="app.js?v=f7167f7c"></script>
+<script src="contenu.js?v=20f35e98"></script>
+<script src="son.js?v=20f35e98"></script>
+<script src="pixels.js?v=20f35e98"></script>
+<script src="app.js?v=20f35e98"></script>
 </body>
 </html>

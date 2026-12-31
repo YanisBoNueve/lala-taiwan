@@ -111,4 +111,4 @@ quand un film commence et que rien ne presse.
 Bon anniversaire, Lala.`,
   signature: "Ex",
 };
-(window.LOTS = window.LOTS || {}).contenu = 'f7167f7c'; // numéro de version, rempli par versions.py
+(window.LOTS = window.LOTS || {}).contenu = '20f35e98'; // numéro de version, rempli par versions.py
